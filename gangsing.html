@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="id" data-self-responsive-hud="true">
+<head>
+  <script src="js/web_access_guard.js?v=1798780458972"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Gangsing 3D: Free Battle - TikTok Live</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      background: #05060c;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .game-frame {
+      --ui-scale: 1;
+      --scoreboard-w: 366px;
+      --panel-w: 294px;
+      --panel-max-h: 530px;
+      --hud-top-status: 8px;
+      --hud-top-score: 34px;
+      --hud-top-side: 112px;
+      --hud-top-notif: 276px;
+      --hud-edge: 10px;
+      --hud-bottom: 12px;
+      --hud-panel-bottom: 50px;
+      position: relative;
+      width: min(100vw, calc(100dvh * 9 / 16));
+      height: min(100dvh, calc(100vw * 16 / 9));
+      aspect-ratio: 9 / 16;
+      max-width: 100vw;
+      max-height: 100dvh;
+      background: #04050a;
+      overflow: hidden;
+      box-shadow: 0 0 32px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Epic Layered Arena Backdrop (Artwork + Animated Volumetric Glows + Vignette) */
+    #arenaBackdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 44%, #161d3a 0%, #070a16 62%, #03040a 100%);
+    }
+    #arenaBgImg {
+      position: absolute;
+      inset: -4%;
+      width: 108%;
+      height: 108%;
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      opacity: 0.92;
+      filter: saturate(1.12) contrast(1.06) brightness(0.86);
+      transform-origin: center center;
+      animation: arenaBgBreathe 18s ease-in-out infinite alternate;
+      transition: opacity 0.45s ease, filter 0.45s ease;
+    }
+    #arenaBgGlow {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(3, 5, 14, 0.58) 100%);
+      transition: background 0.45s ease, opacity 0.45s ease;
+    }
+    @keyframes arenaBgBreathe {
+      0%   { transform: scale(1.0) translate3d(0, 0, 0); }
+      100% { transform: scale(1.055) translate3d(0, -1.2%, 0); }
+    }
+    .game-frame.panel-open #arenaBgImg,
+    .game-frame.panel-open #arenaBgGlow {
+      animation-play-state: paused;
+    }
+    .game-frame.live-smooth #arenaBgImg,
+    .game-frame.live-smooth #arenaBgGlow {
+      animation: none !important;
+    }
+    .game-frame.live-smooth #arenaBgImg {
+      filter: none !important;
+    }
+
+    #threeContainer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #threeContainer canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    #vfxCanvas {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* =========================
+       CONNECTION STATUS
+    ========================= */
+    .connection-status {
+      position: absolute;
+      top: var(--hud-top-status);
+      left: var(--hud-edge);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(8, 12, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 9px;
+      border-radius: 14px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #e2e8f0;
+      transform: scale(var(--ui-scale));
+      transform-origin: top left;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+    }
+    .status-dot.connected {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    /* =========================
+       FREE BATTLE SCOREBOARD HUD
+    ========================= */
+    .scoreboard {
+      position: absolute;
+      top: var(--hud-top-score);
+      left: 50%;
+      width: var(--scoreboard-w);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+      background: rgba(8, 12, 24, 0.9);
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 138, 0, 0.34);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(255, 107, 53, 0.1);
+      transform: translateX(-50%) scale(var(--ui-scale));
+      transform-origin: top center;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .scoreboard-toggle-btn {
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      width: 22px;
+      height: 20px;
+      border-radius: 7px;
+      border: 1px solid rgba(251, 146, 60, 0.45);
+      background: rgba(15, 23, 42, 0.88);
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 2;
+      padding: 0;
+    }
+    .scoreboard.minimized {
+      top: var(--hud-top-status);
+      left: auto;
+      right: var(--hud-edge);
+      width: auto;
+      padding: 0;
+      gap: 0;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      transform: scale(var(--ui-scale));
+      transform-origin: top right;
+    }
+    .scoreboard.minimized .hud-col,
+    .scoreboard.minimized .timer-box {
+      display: none;
+    }
+    .scoreboard.minimized .scoreboard-toggle-btn {
+      position: static;
+      width: auto;
+      min-width: 28px;
+      height: 23px;
+      padding: 0 9px;
+      border-radius: 12px;
+      background: rgba(8, 12, 24, 0.72);
+      opacity: 0.8;
+    }
+    .hud-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .hud-col.left { flex: 1.15; align-items: flex-start; text-align: left; }
+    .hud-col.right { flex: 1.25; align-items: flex-end; text-align: right; padding-right: 22px; }
+    .mode-badge {
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: #ff9f43;
+      text-shadow: 0 0 10px rgba(255, 159, 67, 0.65);
+    }
+    .stat-line {
+      font-size: 10px;
+      color: #cbd5e1;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .stat-line b { color: #38f9d7; }
+    .leader-title {
+      font-weight: 900;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #facc15;
+    }
+    .leader-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .leader-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .leader-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f97316, #facc15, #fef08a);
+      border-radius: 4px;
+      transition: width 0.35s ease;
+    }
+    .timer-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 0 4px;
+    }
+    .ffa-pill {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #38bdf8;
+      text-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+    }
+    #timeDisplay {
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-top: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================
+       RANKING BOARD
+    ========================= */
+    .ranking-board {
+      position: absolute;
+      top: var(--hud-top-side);
+      left: var(--hud-edge);
+      z-index: 15;
+      background: rgba(12, 18, 30, 0.9);
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(250, 204, 21, 0.28);
+      width: 152px;
+      transform: scale(var(--ui-scale));
+      transform-origin: top left;
+      transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s ease;
+    }
+    .ranking-board.hidden {
+      transform: scale(var(--ui-scale)) translateX(-185px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .ranking-board h3 {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #facc15;
+      margin-bottom: 5px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 3px;
+      letter-spacing: 0.6px;
+    }
+    .rank-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      margin-bottom: 4px;
+      color: #f1f5f9;
+      gap: 4px;
+    }
+    .rank-name {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 96px;
+    }
+    .rank-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .rank-score {
+      font-weight: 800;
+      color: #38f9d7;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================
+       TOAST NOTIFICATIONS
+    ========================= */
+    .toast-container {
+      position: absolute;
+      top: var(--hud-top-notif);
+      left: 50%;
+      transform: translateX(-50%) scale(var(--ui-scale));
+      transform-origin: top center;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      width: 310px;
+      pointer-events: none;
+    }
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(10, 15, 30, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-left: 3px solid #38bdf8;
+      color: #f8fafc;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      max-width: 100%;
+      animation: toastIn 0.25s ease-out;
+    }
+    .toast.gift { border-color: rgba(250, 204, 21, 0.65); border-left-color: #facc15; background: rgba(34, 18, 8, 0.82); }
+    .toast.ko { border-color: rgba(244, 63, 94, 0.65); border-left-color: #f43f5e; background: rgba(36, 10, 18, 0.82); }
+    .toast-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      flex-shrink: 0;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =========================
+       WINNER OVERLAY (COMPACT CENTER CELEBRATION — ARENA STAYS VISIBLE)
+    ========================= */
+    .winner-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: transparent;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+    }
+    .winner-overlay.show { display: flex; }
+    .winner-stage-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scale(var(--ui-scale));
+    }
+    .winner-sunburst {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        rgba(250, 204, 21, 0.34) 0deg 14deg, transparent 14deg 30deg,
+        rgba(56, 249, 215, 0.24) 30deg 44deg, transparent 44deg 60deg,
+        rgba(250, 204, 21, 0.34) 60deg 74deg, transparent 74deg 90deg,
+        rgba(244, 114, 182, 0.24) 90deg 104deg, transparent 104deg 120deg,
+        rgba(250, 204, 21, 0.34) 120deg 134deg, transparent 134deg 150deg,
+        rgba(56, 249, 215, 0.24) 150deg 164deg, transparent 164deg 180deg,
+        rgba(250, 204, 21, 0.34) 180deg 194deg, transparent 194deg 210deg,
+        rgba(244, 114, 182, 0.24) 210deg 224deg, transparent 224deg 240deg,
+        rgba(250, 204, 21, 0.34) 240deg 254deg, transparent 254deg 270deg,
+        rgba(56, 249, 215, 0.24) 270deg 284deg, transparent 284deg 300deg,
+        rgba(250, 204, 21, 0.34) 300deg 314deg, transparent 314deg 330deg,
+        rgba(244, 114, 182, 0.24) 330deg 344deg, transparent 344deg 360deg
+      );
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 28%, rgba(0,0,0,0) 70%);
+      mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 28%, rgba(0,0,0,0) 70%);
+      animation: winnerSpinRays 5.5s linear infinite;
+      pointer-events: none;
+    }
+    .winner-card {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(160deg, rgba(15, 23, 46, 0.84), rgba(9, 13, 28, 0.78));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 2px solid #facc15;
+      border-radius: 16px;
+      padding: 10px 14px 11px;
+      width: 184px;
+      box-shadow: 0 0 26px rgba(250, 204, 21, 0.48), 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 14px rgba(250, 204, 21, 0.18);
+      animation: winnerCardPop 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) forwards, winnerCardGlow 1.3s ease-in-out infinite alternate;
+    }
+    .winner-crown {
+      font-size: 24px;
+      line-height: 1;
+      margin-bottom: 2px;
+      display: inline-block;
+      animation: winnerCrownBob 0.75s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.8));
+    }
+    .winner-title { font-size: 10px; font-weight: 900; color: #fde047; letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 1px 6px rgba(0,0,0,0.8); }
+    .winner-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2.5px solid #facc15;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.75);
+      margin: 7px auto 5px;
+      display: block;
+    }
+    .winner-name { font-size: 13.5px; font-weight: 900; color: #ffffff; word-break: break-word; line-height: 1.15; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
+    .winner-pts {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      color: #042f2e;
+      background: linear-gradient(90deg, #fde047, #38f9d7);
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-top: 5px;
+      box-shadow: 0 2px 10px rgba(56, 249, 215, 0.35);
+    }
+    .winner-sub { font-size: 9.5px; color: #e2e8f0; margin-top: 6px; opacity: 0.92; }
+    @keyframes winnerCardPop {
+      0% { transform: scale(0.42) translateY(14px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    @keyframes winnerCardGlow {
+      0% { box-shadow: 0 0 22px rgba(250, 204, 21, 0.42), 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 0 12px rgba(250, 204, 21, 0.14); }
+      100% { box-shadow: 0 0 34px rgba(250, 204, 21, 0.78), 0 8px 24px rgba(0, 0, 0, 0.48), inset 0 0 20px rgba(250, 204, 21, 0.28); }
+    }
+    @keyframes winnerSpinRays {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes winnerCrownBob {
+      from { transform: translateY(0px) rotate(-5deg) scale(1); }
+      to { transform: translateY(-4px) rotate(5deg) scale(1.12); }
+    }
+
+    /* =========================
+       HOST CAMERA OVERLAY
+    ========================= */
+    .host-cam-overlay {
+      position: absolute;
+      top: 118px;
+      right: 12px;
+      width: 104px;
+      height: 138px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(56, 189, 248, 0.7);
+      background: #000;
+      z-index: 22;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+      touch-action: none;
+    }
+    .host-cam-overlay.active { display: block; }
+    .host-cam-overlay video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    /* =========================
+       DEBUG / HOST PANEL
+    ========================= */
+    .debug-panel {
+      position: absolute;
+      bottom: var(--hud-panel-bottom);
+      right: var(--hud-edge);
+      width: var(--panel-w);
+      z-index: 50;
+      background: rgba(8, 12, 24, 0.97);
+      border: 1px solid rgba(251, 146, 60, 0.42);
+      border-radius: 12px;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      color: #f8fafc;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      max-height: var(--panel-max-h);
+      overflow: hidden;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.68);
+      transform: translate3d(0, 0, 0) scale(var(--ui-scale));
+      transform-origin: bottom right;
+      will-change: transform, opacity;
+      touch-action: pan-y;
+      contain: layout style;
+    }
+    .debug-panel.hidden {
+      transform: translate3d(0, 240px, 0) scale(var(--ui-scale));
+      opacity: 0;
+      pointer-events: none;
+    }
+    .debug-panel-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      contain: layout paint;
+    }
+    .debug-panel-scroll::-webkit-scrollbar { width: 4px; }
+    .debug-panel-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); border-radius: 10px; }
+    .debug-panel h4 {
+      font-size: 10px;
+      text-align: center;
+      color: #fdba74;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+    .debug-panel button {
+      background: #283449;
+      color: #fff;
+      border: none;
+      padding: 6px 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .debug-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .debug-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .timer-control-group {
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      padding-top: 6px;
+      margin-top: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .timer-control-group label {
+      font-size: 9.5px;
+      color: #facc15;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+    .timer-control-group input[type="number"] {
+      background: #141c2f;
+      border: 1px solid #475569;
+      color: #fff;
+      font-size: 11.5px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      text-align: center;
+      width: 100%;
+    }
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: #cbd5e1;
+    }
+    .range-row input[type="range"] { flex: 1; accent-color: #f97316; }
+    .range-val { width: 34px; text-align: right; font-weight: 800; color: #38bdf8; }
+
+    .asset-status-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 9.5px;
+      color: #cbd5e1;
+    }
+    .asset-status-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .badge-ok { color: #4ade80; font-weight: 800; }
+    .badge-fb { color: #fbbf24; font-weight: 800; }
+
+    .gift-rules-list { display: flex; flex-direction: column; gap: 6px; }
+    .gift-rule-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .gift-rule-row { display: flex; align-items: center; gap: 4px; }
+    .gift-rule-input, .gift-rule-num, .gift-rule-dmg, .gift-rule-dur, .gift-rule-count, .gift-rule-select {
+      background: rgba(10, 14, 28, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 6px;
+      color: #f8fafc;
+      font-size: 10.5px;
+      padding: 4px 5px;
+      outline: none;
+    }
+    .gift-rule-input { flex: 1; min-width: 0; }
+    .gift-rule-num { width: 46px; text-align: center; font-weight: 700; color: #facc15; }
+    .gift-rule-dmg { width: 46px; text-align: center; font-weight: 800; color: #fb7185; }
+    .gift-rule-dur { width: 44px; text-align: center; font-weight: 800; color: #34d399; }
+    .gift-rule-count { width: 44px; text-align: center; font-weight: 800; color: #38bdf8; }
+    .gift-rule-select { flex: 1; min-width: 0; font-weight: 700; }
+    .gift-rule-tag { font-size: 10px; flex-shrink: 0; opacity: 0.9; }
+    .debug-panel button.gift-rule-icon-btn {
+      width: 24px;
+      height: 24px;
+      padding: 2px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      font-size: 13px;
+      line-height: 1;
+      position: relative;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .debug-panel button.gift-rule-icon-btn:active { transform: scale(0.92); }
+    .debug-panel button.gift-rule-icon-btn.open {
+      border-color: #fb923c;
+      box-shadow: 0 0 8px rgba(251, 146, 60, 0.45);
+      background: rgba(30, 41, 59, 0.98);
+    }
+    .gift-rule-icon-img {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      display: block;
+    }
+    .gift-icon-picker {
+      margin-top: 4px;
+      padding: 6px;
+      border-radius: 8px;
+      background: rgba(9, 13, 26, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .gift-icon-picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9px;
+      font-weight: 800;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .debug-panel button.gift-icon-picker-close {
+      padding: 2px 6px;
+      font-size: 9px;
+      background: #334155;
+      color: #e2e8f0;
+      border-radius: 5px;
+    }
+    .gift-icon-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      max-height: 158px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .gift-icon-picker-grid::-webkit-scrollbar { width: 3px; }
+    .gift-icon-picker-grid::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 6px; }
+    .debug-panel button.gift-icon-picker-item {
+      padding: 4px 2px;
+      min-height: 40px;
+      border-radius: 7px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      overflow: hidden;
+    }
+    .debug-panel button.gift-icon-picker-item.active {
+      background: rgba(14, 165, 233, 0.25);
+      border-color: #38bdf8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
+    }
+    .gift-icon-picker-item img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      display: block;
+    }
+    .gift-icon-picker-lbl {
+      font-size: 7px;
+      font-weight: 700;
+      color: #cbd5e1;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.1;
+    }
+    .gift-rule-meta-group { display: flex; align-items: center; gap: 3px; flex: 1; }
+    .gift-rule-count-label { font-size: 9.5px; font-weight: 700; color: #cbd5e1; white-space: nowrap; }
+    .gift-rule-mini-btn { padding: 4px 6px !important; font-size: 10px !important; flex-shrink: 0; }
+
+    .debug-panel button.pill-btn {
+      padding: 6px 3px;
+      font-size: 9.5px;
+      font-weight: 800;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: #1e293b;
+      color: #cbd5e1;
+    }
+    .debug-panel button.pill-btn.active {
+      background: linear-gradient(135deg, #f97316, #eab308);
+      color: #fff;
+      border-color: rgba(253, 224, 71, 0.9);
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.45);
+    }
+    .debug-panel button.notif-toggle-btn {
+      width: 100%;
+      padding: 7px 8px;
+      font-size: 10.5px;
+      font-weight: 800;
+      border-radius: 7px;
+      border: 1px solid rgba(110, 231, 183, 0.55);
+      background: linear-gradient(135deg, #059669, #0284c7);
+    }
+    .debug-panel button.notif-toggle-btn.off {
+      background: #334155;
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .save-settings-box {
+      flex-shrink: 0;
+      padding: 8px 10px 10px 10px;
+      background: #070b16;
+      border-top: 1px solid rgba(251, 146, 60, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 12;
+    }
+    .save-settings-status {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-align: center;
+      padding: 3px 6px;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #94a3b8;
+    }
+    .save-settings-status.saved { color: #6ee7b7; background: rgba(6, 78, 59, 0.48); border-color: rgba(16, 185, 129, 0.48); }
+    .save-settings-status.dirty { color: #fde68a; background: rgba(120, 53, 15, 0.52); border-color: rgba(251, 191, 36, 0.58); }
+    .debug-panel button.btn-save-settings {
+      background: linear-gradient(135deg, #059669, #0284c7);
+      font-weight: 900;
+      font-size: 11px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(110, 231, 183, 0.52);
+    }
+    .debug-panel button.btn-save-settings.dirty {
+      background: linear-gradient(135deg, #d97706, #059669);
+      border-color: rgba(253, 224, 71, 0.78);
+    }
+    .debug-panel button.btn-reset-all-settings {
+      background: rgba(51, 65, 85, 0.88);
+      color: #cbd5e1;
+      font-size: 9.5px;
+      padding: 5px 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .debug-panel button.btn-reset-all-settings.confirm {
+      background: #b91c1c;
+      color: #ffffff;
+    }
+
+    /* =========================
+       BOTTOM CONTROLS
+    ========================= */
+    .bottom-controls {
+      position: absolute;
+      bottom: var(--hud-bottom);
+      right: var(--hud-edge);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      z-index: 9999;
+      justify-content: flex-end;
+      transform: scale(var(--ui-scale));
+      transform-origin: bottom right;
+    }
+    .bottom-controls-items {
+      display: flex;
+      gap: 4px;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+    }
+    .bottom-controls.collapsed .bottom-controls-items { display: none; }
+    .bottom-controls button {
+      padding: 7px 9px;
+      border-radius: 20px;
+      background: rgba(8, 12, 24, 0.88);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      white-space: nowrap;
+    }
+    .bottom-controls button.bottom-toggle-btn {
+      padding: 7px 9px;
+      min-width: 30px;
+      background: rgba(8, 12, 24, 0.72);
+      color: #cbd5e1;
+    }
+    .bottom-controls.collapsed button.bottom-toggle-btn { opacity: 0.45; }
+  </style>
+</head>
+<body>
+  <div class="game-frame" id="gameFrame">
+    <!-- Layered Epic Arena Backdrop -->
+    <div id="arenaBackdrop">
+      <div id="arenaBgImg"></div>
+      <div id="arenaBgGlow"></div>
+    </div>
+    <!-- 3D WebGL Canvas Mount -->
+    <div id="threeContainer"></div>
+    <!-- Gear Wars Style 2D/3D-Projected VFX Canvas -->
+    <canvas id="vfxCanvas"></canvas>
+
+    <!-- Connection Badge -->
+    <div class="connection-status" id="statusBadge">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Offline / Lokal</span>
+    </div>
+
+    <!-- Scoreboard -->
+    <div class="scoreboard" id="scoreboard">
+      <button class="scoreboard-toggle-btn" id="btnToggleScoreboard" title="Sembunyikan / Tampilkan Scoreboard">−</button>
+      <div class="hud-col left">
+        <div class="mode-badge">🌀 GANGSING 3D</div>
+        <div class="stat-line">Pemain: <b id="playerCount">0</b> • ❤️ <b id="totalLikes">0</b></div>
+      </div>
+      <div class="timer-box">
+        <div class="ffa-pill">FFA</div>
+        <div id="timeDisplay">10:00</div>
+      </div>
+      <div class="hud-col right">
+        <div class="leader-title">👑 LEADER #1</div>
+        <div class="leader-name" id="leaderName">Menunggu...</div>
+        <div class="leader-bar-wrap"><div class="leader-bar-fill" id="leaderBar"></div></div>
+      </div>
+    </div>
+
+    <!-- Ranking Board -->
+    <div class="ranking-board hidden" id="rankingBoard">
+      <h3>🏆 Top Gangsing</h3>
+      <div id="rankingList"></div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Host Camera Overlay -->
+    <div class="host-cam-overlay" id="hostCamOverlay">
+      <video id="hostCamVideo" autoplay playsinline muted></video>
+    </div>
+
+    <!-- Winner Overlay (Compact Center Trophy over Live Arena) -->
+    <div class="winner-overlay" id="winnerOverlay">
+      <div class="winner-stage-wrap">
+        <div class="winner-sunburst"></div>
+        <div class="winner-card">
+          <div class="winner-crown">👑</div>
+          <div class="winner-title">✨ JUARA RONDE ✨</div>
+          <img class="winner-avatar" id="winnerAvatar" src="" alt="Winner">
+          <div class="winner-name" id="winnerName">Player</div>
+          <div class="winner-pts" id="winnerPts">0 Poin</div>
+          <div class="winner-sub">Ronde baru <b id="winnerCountdown">3</b>d</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Host / Sim Panel -->
+    <div class="debug-panel hidden" id="simPanel">
+      <div class="debug-panel-scroll" id="simPanelScroll">
+      <h4>🌀 Panel Gangsing 3D &amp; Gift</h4>
+
+      <!-- Simulasi Cepat -->
+      <div class="debug-grid-2">
+        <button id="btnAddBot" style="background:#0284c7;">➕ Bot Join</button>
+        <button id="btnSimLike" style="background:#db2777;">❤️ Tap Like</button>
+        <button id="btnAutoLike" style="background:#7c3aed;">🤖 Auto Like</button>
+        <button id="btnStopAuto" style="background:#475569;">⏹ Stop Auto</button>
+      </div>
+
+      <!-- 3D Model Assets Status & Upload -->
+      <div class="timer-control-group">
+        <label>🧊 Model 3D (.glb) &amp; Kalibrasi Arena</label>
+        <div class="asset-status-box">
+          <div class="asset-status-line">
+            <span>Arena (gangsing/arena.glb)</span>
+            <span id="arenaAssetStatus" class="badge-fb">3D Default</span>
+          </div>
+          <div class="asset-status-line">
+            <span>Gasing (gangsing/gasing.glb)</span>
+            <span id="gasingAssetStatus" class="badge-fb">3D Default</span>
+          </div>
+        </div>
+        <div class="debug-grid-2">
+          <button id="btnUploadArenaGlb" style="background:#0f766e;">📂 Upload Arena .glb</button>
+          <button id="btnUploadGasingGlb" style="background:#c2410c;">📂 Upload Gasing .glb</button>
+        </div>
+        <input type="file" id="inputArenaGlb" accept=".glb,.gltf" style="display:none;">
+        <input type="file" id="inputGasingGlb" accept=".glb,.gltf" style="display:none;">
+        <button id="btnReloadGlbAssets" style="background:#334155;">🔄 Muat Ulang Asset Lokal</button>
+
+        <div class="range-row">
+          <span>Radius Arena</span>
+          <input type="range" id="rangeArenaInner" min="0.55" max="1.05" step="0.01" value="0.86">
+          <span class="range-val" id="valArenaInner">0.86</span>
+        </div>
+        <div class="range-row">
+          <span>Skala Gasing</span>
+          <input type="range" id="rangeGasingScale" min="0.60" max="1.50" step="0.05" value="1.00">
+          <span class="range-val" id="valGasingScale">1.00</span>
+        </div>
+        <div class="range-row">
+          <span>Cekungan Bowl</span>
+          <input type="range" id="rangeBowlDepth" min="0.0" max="2.4" step="0.05" value="1.10">
+          <span class="range-val" id="valBowlDepth">1.10</span>
+        </div>
+        <div class="range-row">
+          <span>Tinggi Gasing Y</span>
+          <input type="range" id="rangeGasingY" min="-1.5" max="2.5" step="0.05" value="0.00">
+          <span class="range-val" id="valGasingY">0.00</span>
+        </div>
+      </div>
+
+      <!-- Sudut Kamera 3D -->
+      <div class="timer-control-group">
+        <label>🎥 Sudut Kamera 3D</label>
+        <div class="debug-grid-2">
+          <button class="pill-btn active" data-cam="ideal">🎯 3D Ideal</button>
+          <button class="pill-btn" data-cam="top">🔝 Top View</button>
+          <button class="pill-btn" data-cam="cinematic">🎬 Dinamis</button>
+          <button class="pill-btn" data-cam="free">🖐️ Bebas</button>
+        </div>
+        <div id="presetCamZoomBox" style="margin-top:5px;padding:5px 7px;border-radius:7px;background:rgba(15,23,42,0.75);border:1px solid rgba(148,163,184,0.22);">
+          <div class="range-row">
+            <span>🔍 Zoom</span>
+            <input type="range" id="rangeCamZoom" min="65" max="185" step="1" value="100">
+            <span class="range-val" id="valCamZoom">100%</span>
+            <button type="button" id="btnResetCamZoom" style="padding:3px 6px;font-size:9px;background:#334155;" title="Reset Zoom 100%">↺</button>
+          </div>
+          <div style="font-size:8.5px;color:#94a3b8;margin-top:2px;">Cubit 2 jari di layar atau geser untuk Zoom In / Out.</div>
+        </div>
+        <div id="freeCamHint" style="display:none;margin-top:5px;padding:5px 7px;border-radius:7px;background:rgba(14,165,233,0.14);border:1px solid rgba(56,189,248,0.35);font-size:9px;color:#bae6fd;line-height:1.35;">
+          🖐️ <b>Mode Bebas:</b> Geser layar untuk putar sudut, cubit 2 jari untuk zoom.
+          <button id="btnResetFreeCam" style="margin-top:4px;width:100%;background:#0284c7;padding:4px 6px;font-size:9px;">↺ Reset Sudut Bebas</button>
+        </div>
+      </div>
+
+      <!-- Background Arena -->
+      <div class="timer-control-group">
+        <label>🎨 Background Arena</label>
+        <div class="debug-grid-2">
+          <button class="pill-btn active" data-bg="stadium">🏟️ Cyber Stadium</button>
+          <button class="pill-btn" data-bg="galaxy">🌌 Galaxy</button>
+          <button class="pill-btn" data-bg="lava">🌋 Volcano</button>
+          <button class="pill-btn" data-bg="minimal">🖤 Minimal</button>
+        </div>
+      </div>
+
+      <!-- Kecepatan Putaran & Agresivitas -->
+      <div class="timer-control-group">
+        <label>⚡ Kecepatan Putaran Gasing</label>
+        <div class="debug-grid-3">
+          <button class="pill-btn" data-speed="slow">🐢 Lambat</button>
+          <button class="pill-btn active" data-speed="fast">⚡ Cepat</button>
+          <button class="pill-btn" data-speed="turbo">🔥 Turbo</button>
+        </div>
+      </div>
+
+      <!-- Setting Gift & Trigger -->
+      <div class="timer-control-group">
+        <label>🎁 Setting Gift, Trigger &amp; Damage</label>
+        <div class="gift-rules-list" id="giftRulesList"></div>
+        <div class="debug-grid-2">
+          <button id="btnAddGiftRule" style="background:#059669;">➕ Tambah Gift</button>
+          <button id="btnResetGiftRules" style="background:#64748b;">↺ Reset Gift</button>
+        </div>
+      </div>
+
+      <!-- Test Trigger Cepat -->
+      <div class="timer-control-group">
+        <label>🧪 Test Animasi &amp; Trigger Skill</label>
+        <div class="debug-grid-2">
+          <button data-test-gift="taptap" style="background:#0369a1;">🔫 Tap Tap</button>
+          <button data-test-gift="mawar" style="background:#0d9488;">🌹 Mawar (Surge)</button>
+          <button data-test-gift="finger" style="background:#2563eb;">🌩️ Finger (Petir)</button>
+          <button data-test-gift="rosa" style="background:#ea580c;">🚀 Rosa (Roket)</button>
+          <button data-test-gift="donut" style="background:#dc2626;">☄️ Donut (Meteor)</button>
+          <button data-test-gift="donut2" style="background:#7e22ce;">⛈️ Lord Storm</button>
+          <button data-test-trigger="seruduk" style="background:#d97706;">⚡ Test Seruduk</button>
+          <button data-test-trigger="acak" style="background:#9333ea;">🌪️ Test Acak</button>
+        </div>
+      </div>
+
+      <!-- Opsi Tampilan & Audio -->
+      <div class="timer-control-group">
+        <label>🔔 Tampilan, Audio &amp; Kamera Host</label>
+        <button id="btnToggleNotif" class="notif-toggle-btn off">🔕 Notifikasi: NONAKTIF</button>
+        <div class="debug-grid-2">
+          <button id="btnToggleAudio" style="background:#0284c7;">🔊 SFX: ON</button>
+          <button id="btnToggleHostCam" style="background:#334155;">📷 Kamera Host</button>
+        </div>
+      </div>
+
+      <!-- Optimasi Live Streaming (Hemat GPU & Anti Patah-Patah) -->
+      <div class="timer-control-group">
+        <label>📡 Optimasi Live Streaming (Hemat GPU)</label>
+        <button id="btnToggleLiveSmooth" class="notif-toggle-btn">📡 Mode Hemat GPU: AKTIF</button>
+        <div style="font-size:8.5px;color:#94a3b8;line-height:1.35;margin-top:4px;margin-bottom:4px;">
+          Hemat GPU &amp; stabilkan encoder Live TikTok (matikan shadow berat &amp; gerak latar; efek skill gift tetap penuh).
+        </div>
+        <label style="font-size:8.5px;color:#cbd5e1;margin-top:2px;">🎞️ Batas FPS Render</label>
+        <div class="debug-grid-3">
+          <button class="pill-btn active" data-fps="60">⚡ 60 FPS</button>
+          <button class="pill-btn" data-fps="40">⚖️ 40 FPS</button>
+          <button class="pill-btn" data-fps="30">📡 30 FPS</button>
+        </div>
+      </div>
+
+      <!-- Pengaturan Ronde -->
+      <div class="timer-control-group">
+        <label>⏱️ Pengaturan Pertandingan</label>
+        <div class="debug-grid-2">
+          <div>
+            <label style="font-size:8.5px;color:#94a3b8;">Poin Awal</label>
+            <input type="number" id="inputStartPoints" min="10" max="5000" value="100">
+          </div>
+          <div>
+            <label style="font-size:8.5px;color:#94a3b8;">Durasi (Detik)</label>
+            <input type="number" id="inputRoundDuration" min="30" max="1800" value="600">
+          </div>
+        </div>
+        <div class="debug-grid-2">
+          <div>
+            <label style="font-size:8.5px;color:#94a3b8;">Juara (Detik)</label>
+            <input type="number" id="inputWinnerDuration" min="1" max="60" value="3">
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button id="btnResetRound" style="width:100%;background:#e11d48;height:27px;">🔄 Reset Ronde</button>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <!-- Footer Save Settings (Fixed outside scroll container for silky 60fps scroll) -->
+      <div class="save-settings-box">
+        <div class="save-settings-status" id="saveSettingsStatus">Pengaturan siap disimpan</div>
+        <button class="btn-save-settings" id="btnSaveSettings">💾 Simpan Pengaturan Host</button>
+        <button class="btn-reset-all-settings" id="btnResetAllSettings">↺ Reset Semua Pengaturan</button>
+      </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="bottom-controls" id="bottomControls">
+      <div class="bottom-controls-items">
+        <button id="btnToggleRank">🏆 Rank</button>
+        <button id="btnTogglePanel">⚙ Panel</button>
+      </div>
+      <button class="bottom-toggle-btn" id="btnCollapseBottom" title="Sembunyikan tombol">▸</button>
+    </div>
+  </div>
+
+  <!-- Three.js + GLTFLoader + Socket.io -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+
+  <script src="js/games/gangsing.js?v=1798780458972"></script>
+  <script src="js/scroll_safe_stepper.js"></script>
+</body>
+</html>

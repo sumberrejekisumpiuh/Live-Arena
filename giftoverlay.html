@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>Overlay Gift Terima Kasih</title>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+	<style>
+		/* Local offline display fonts bundled inside app/src/main/assets/fonts/ */
+		@font-face {
+			font-family: 'GiftAnton';
+			src: url('fonts/anton.ttf') format('truetype');
+			font-weight: 400 900;
+			font-display: swap;
+		}
+		@font-face {
+			font-family: 'GiftBangers';
+			src: url('fonts/bangers.ttf') format('truetype');
+			font-weight: 400 900;
+			font-display: swap;
+		}
+		@font-face {
+			font-family: 'GiftPatuaOne';
+			src: url('fonts/patua_one.ttf') format('truetype');
+			font-weight: 400 900;
+			font-display: swap;
+		}
+		@font-face {
+			font-family: 'GiftCaveatBrush';
+			src: url('fonts/caveat_brush.ttf') format('truetype');
+			font-weight: 400 900;
+			font-display: swap;
+		}
+		@font-face {
+			font-family: 'GiftPermanentMarker';
+			src: url('fonts/permanent_marker.ttf') format('truetype');
+			font-weight: 400 900;
+			font-display: swap;
+		}
+
+		:root {
+			--bg-darkness: 0;
+			--card-opacity: 0;
+			--gift-size: 190px;
+			--thankyou-size: 48px;
+			--avatar-size: 76px;
+			--sender-name-size: 22px;
+			--font-main: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+			--stage-scale: 1;
+		}
+
+		* {
+			box-sizing: border-box;
+			margin: 0;
+			padding: 0;
+			-webkit-tap-highlight-color: transparent;
+			user-select: none;
+		}
+
+		html, body {
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background: transparent !important;
+			font-family: var(--font-main);
+			color: #fff;
+		}
+
+		/* Configurable dark backdrop (default 0% pure transparent) */
+		.bg-scrim {
+			position: fixed;
+			inset: 0;
+			background: rgba(8, 10, 20, var(--bg-darkness));
+			pointer-events: none;
+			z-index: 1;
+			transition: background 0.25s ease;
+		}
+
+		/* Sparkle / confetti canvas */
+		#fxCanvas {
+			position: fixed;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			pointer-events: none;
+			z-index: 5;
+		}
+
+		/* Main centered showcase stage */
+		.stage {
+			position: fixed;
+			inset: 0;
+			z-index: 10;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			pointer-events: none;
+			overflow: hidden;
+		}
+
+		/*
+		 * Outer proportional scaler wrapper: keeps enter/exit transform on .gift-card
+		 * completely decoupled from viewport resize scaling so shrinking the overlay
+		 * scales icon, avatar, name, count badge, and thank-you text proportionally.
+		 */
+		.scale-root {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			transform: scale(var(--stage-scale));
+			transform-origin: center center;
+			will-change: transform;
+		}
+
+		/* Showcase Card (fixed reference design width so shrinking never reflows awkwardly) */
+		.gift-card {
+			position: relative;
+			width: 390px;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			text-align: center;
+			padding: 20px 18px 22px;
+			border-radius: 28px;
+			background: rgba(12, 16, 34, var(--card-opacity));
+			border: 1px solid rgba(255, 255, 255, calc(var(--card-opacity) * 0.28));
+			box-shadow: 0 18px 44px rgba(0, 0, 0, calc(var(--card-opacity) * 0.5));
+			opacity: 0;
+			transform: translateY(28px) scale(0.84);
+			transition: opacity 0.36s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
+		}
+
+		.gift-card.visible {
+			opacity: 1;
+			transform: translateY(0) scale(1);
+		}
+
+		.gift-card.exiting {
+			opacity: 0;
+			transform: translateY(-22px) scale(0.9);
+			transition: opacity 0.35s ease, transform 0.35s ease;
+		}
+
+		/* Large Gift Icon Container */
+		.gift-hero-wrap {
+			position: relative;
+			width: calc(var(--gift-size) + 44px);
+			height: calc(var(--gift-size) + 32px);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			margin-bottom: 6px;
+		}
+
+		.gift-aura {
+			position: absolute;
+			inset: 0;
+			border-radius: 50%;
+			background: radial-gradient(
+				circle,
+				rgba(255, 209, 102, 0.58) 0%,
+				rgba(255, 77, 141, 0.30) 40%,
+				rgba(56, 189, 248, 0.10) 64%,
+				rgba(0, 0, 0, 0) 78%
+			);
+			will-change: transform, opacity;
+			animation: auraPulse 2.4s ease-in-out infinite;
+		}
+
+		.gift-ring {
+			position: absolute;
+			width: calc(var(--gift-size) + 18px);
+			height: calc(var(--gift-size) + 18px);
+			border-radius: 50%;
+			border: 2.5px dashed rgba(255, 214, 102, 0.55);
+			animation: ringSpin 11s linear infinite;
+		}
+
+		.gift-icon-img {
+			position: relative;
+			z-index: 2;
+			width: var(--gift-size);
+			height: var(--gift-size);
+			object-fit: contain;
+			filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6));
+			transform-origin: center bottom;
+			will-change: transform;
+			animation: giftFloat 2.8s ease-in-out infinite;
+		}
+
+		.gift-icon-img.pop-bump {
+			animation: giftPopBump 0.48s cubic-bezier(0.22, 1, 0.36, 1), giftFloat 2.8s ease-in-out 0.48s infinite;
+		}
+
+		.gift-name-pill {
+			display: inline-flex;
+			align-items: center;
+			gap: 5px;
+			margin-top: -2px;
+			margin-bottom: 12px;
+			padding: 4px 16px;
+			border-radius: 999px;
+			background: linear-gradient(135deg, rgba(255, 77, 141, 0.9), rgba(255, 166, 0, 0.9));
+			border: 1.5px solid rgba(255, 255, 255, 0.72);
+			box-shadow: 0 6px 18px rgba(255, 77, 141, 0.45);
+			font-family: var(--font-main);
+			font-size: 13px;
+			font-weight: 900;
+			letter-spacing: 0.5px;
+			text-transform: uppercase;
+			color: #fff;
+			text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+		}
+
+		.gift-name-pill.hidden {
+			display: none;
+		}
+
+		/* Sender Profile + Name + Count Row */
+		.sender-block {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 12px;
+			max-width: 100%;
+			padding: 8px 20px 8px 10px;
+			border-radius: 999px;
+			background: rgba(15, 23, 42, 0.78);
+			border: 2px solid rgba(255, 214, 102, 0.85);
+			box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 214, 102, 0.25);
+			margin-bottom: 14px;
+		}
+
+		.sender-avatar-ring {
+			position: relative;
+			flex-shrink: 0;
+			width: var(--avatar-size);
+			height: var(--avatar-size);
+			border-radius: 50%;
+			padding: 3px;
+			background: linear-gradient(135deg, #ffd166, #ff4d8d, #38bdf8);
+			box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+		}
+
+		.sender-avatar {
+			width: 100%;
+			height: 100%;
+			border-radius: 50%;
+			object-fit: cover;
+			background: #1e293b;
+			display: block;
+		}
+
+		.sender-info {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			min-width: 0;
+			text-align: left;
+		}
+
+		.sender-name {
+			font-family: var(--font-main);
+			font-size: var(--sender-name-size);
+			font-weight: 900;
+			line-height: 1.15;
+			color: #ffffff;
+			max-width: 245px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+		}
+
+		.sender-meta-row {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			margin-top: 4px;
+		}
+
+		.gift-count-badge {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			padding: 2px 12px;
+			border-radius: 999px;
+			background: linear-gradient(135deg, #facc15, #f97316);
+			color: #1e1b4b;
+			font-family: var(--font-main);
+			font-size: calc(var(--sender-name-size) * 0.86);
+			font-weight: 900;
+			letter-spacing: 0.4px;
+			border: 1.5px solid #fff;
+			box-shadow: 0 4px 12px rgba(249, 115, 22, 0.55);
+			transform-origin: center;
+		}
+
+		.gift-count-badge.combo-pop {
+			animation: countPop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+		}
+
+		.gift-coin-tag {
+			font-family: var(--font-main);
+			font-size: 12px;
+			font-weight: 800;
+			color: #fde68a;
+			text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+		}
+
+		/* Giant Thank You Heading */
+		.thankyou-wrap {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 6px;
+			width: 100%;
+		}
+
+		.thankyou-title {
+			font-family: var(--font-main);
+			font-size: var(--thankyou-size);
+			font-weight: 900;
+			line-height: 1.06;
+			letter-spacing: 1px;
+			text-transform: uppercase;
+			color: #ffd166;
+			text-shadow: 0 3px 0 rgba(62, 20, 0, 0.92), 0 6px 16px rgba(0, 0, 0, 0.88), 0 0 20px rgba(255, 196, 61, 0.68);
+			word-break: break-word;
+			will-change: opacity, transform;
+			animation: titleGlow 2.4s ease-in-out infinite;
+		}
+
+		.thankyou-subtitle {
+			font-family: var(--font-main);
+			font-size: 16px;
+			font-weight: 800;
+			color: #ffffff;
+			text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 10px rgba(255, 77, 141, 0.55);
+			max-width: 96%;
+			line-height: 1.25;
+		}
+
+		.thankyou-subtitle.hidden {
+			display: none;
+		}
+
+		/* Progress bar showing remaining display time */
+		.timer-bar-wrap {
+			width: 68%;
+			height: 4px;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.2);
+			margin-top: 14px;
+			overflow: hidden;
+		}
+
+		.timer-bar-wrap.hidden {
+			display: none;
+		}
+
+		.timer-bar-fill {
+			width: 100%;
+			height: 100%;
+			background: linear-gradient(90deg, #ffd166, #ff4d8d, #38bdf8);
+			transform-origin: left center;
+		}
+
+		/* Queue pill indicator */
+		.queue-pill {
+			margin-top: 8px;
+			padding: 2px 10px;
+			border-radius: 999px;
+			background: rgba(15, 23, 42, 0.72);
+			border: 1px solid rgba(255, 255, 255, 0.25);
+			font-size: 11px;
+			font-weight: 800;
+			color: #fde68a;
+			display: none;
+		}
+
+		.queue-pill.visible {
+			display: inline-block;
+		}
+
+		@keyframes auraPulse {
+			0%, 100% { transform: scale(0.94); opacity: 0.78; }
+			50% { transform: scale(1.08); opacity: 1; }
+		}
+
+		@keyframes ringSpin {
+			from { transform: rotate(0deg); }
+			to { transform: rotate(360deg); }
+		}
+
+		@keyframes giftFloat {
+			0%, 100% { transform: translateY(0px) scale(1); }
+			50% { transform: translateY(-9px) scale(1.03); }
+		}
+
+		@keyframes giftPopBump {
+			0% { transform: scale(0.75); }
+			55% { transform: scale(1.16); }
+			100% { transform: scale(1); }
+		}
+
+		@keyframes countPop {
+			0% { transform: scale(0.8); }
+			50% { transform: scale(1.32); }
+			100% { transform: scale(1); }
+		}
+
+		@keyframes titleGlow {
+			0%, 100% { transform: scale(1); opacity: 0.94; }
+			50% { transform: scale(1.03); opacity: 1; }
+		}
+	</style>
+</head>
+<body>
+	<div class="bg-scrim" id="bgScrim"></div>
+	<canvas id="fxCanvas"></canvas>
+
+	<main class="stage">
+		<div class="scale-root" id="scaleRoot">
+			<div class="gift-card" id="giftCard" aria-live="polite">
+				<div class="gift-hero-wrap">
+					<div class="gift-aura"></div>
+					<div class="gift-ring"></div>
+					<img id="giftIconImg" class="gift-icon-img" src="img/tiktokgift/mawar.png" alt="Ikon Gift" />
+				</div>
+
+				<div id="giftNamePill" class="gift-name-pill">Mawar</div>
+
+				<div class="sender-block">
+					<div class="sender-avatar-ring">
+						<img id="senderAvatar" class="sender-avatar" src="" alt="Foto Profil Pengirim" />
+					</div>
+					<div class="sender-info">
+						<div id="senderName" class="sender-name">Penonton Setia</div>
+						<div class="sender-meta-row">
+							<span id="giftCountBadge" class="gift-count-badge">1x</span>
+							<span id="giftCoinTag" class="gift-coin-tag">1 Koin</span>
+						</div>
+					</div>
+				</div>
+
+				<div class="thankyou-wrap">
+					<div id="thankYouTitle" class="thankyou-title">TERIMA KASIH!</div>
+					<div id="thankYouSubtitle" class="thankyou-subtitle">Atas giftnya, berkah selalu!</div>
+				</div>
+
+				<div id="timerBarWrap" class="timer-bar-wrap">
+					<div id="timerBarFill" class="timer-bar-fill"></div>
+				</div>
+				<div id="queuePill" class="queue-pill">+1 antrian</div>
+			</div>
+		</div>
+	</main>
+
+	<script>
+		(function() {
+			'use strict';
+
+			const SETTINGS_KEY = 'giftoverlay_config_v1';
+			const urlParams = new URLSearchParams(window.location.search);
+			const currentRoom = (urlParams.get('room') || '').replace(/^@/, '').trim();
+			const SERVER_HOST = (urlParams.get('server') || 'https://game-tiktok.onrender.com').replace(/\/$/, '');
+
+			const FONT_MAP = {
+				DEFAULT: "'Segoe UI', system-ui, -apple-system, Roboto, sans-serif",
+				ANTON: "'GiftAnton', Impact, sans-serif",
+				BANGERS: "'GiftBangers', 'Comic Sans MS', sans-serif",
+				PATUA_ONE: "'GiftPatuaOne', Georgia, serif",
+				CAVEAT_BRUSH: "'GiftCaveatBrush', cursive, sans-serif",
+				PERMANENT_MARKER: "'GiftPermanentMarker', 'Comic Sans MS', cursive",
+				SERIF: "Georgia, 'Times New Roman', serif",
+				MONO: "'Courier New', monospace"
+			};
+
+			// All 28 local PNG assets inside img/tiktokgift/
+			const GIFT_ASSETS = [
+				{ file: 'mawar.png', label: 'Mawar', coins: 1 },
+				{ file: 'tiktok.png', label: 'TikTok', coins: 1 },
+				{ file: 'kopi.png', label: 'Kopi', coins: 1 },
+				{ file: 'kerucuteskrim.png', label: 'Es Krim', coins: 1 },
+				{ file: 'kecupjauh.png', label: 'Kecup Jauh', coins: 1 },
+				{ file: 'ketupat.png', label: 'Ketupat', coins: 1 },
+				{ file: 'Sayapperi.png', label: 'Sayap Peri', coins: 1 },
+				{ file: 'headphone.png', label: 'Headphone', coins: 1 },
+				{ file: 'powerhug.png', label: 'Power Hug', coins: 1 },
+				{ file: 'fingerheart.png', label: 'Finger Heart', coins: 5 },
+				{ file: 'Ronatipis.png', label: 'Rona Tipis', coins: 5 },
+				{ file: 'rose.png', label: 'Rosa', coins: 10 },
+				{ file: 'TiketPerjalanan.png', label: 'Tiket Perjalanan', coins: 10 },
+				{ file: 'Slowmotion.png', label: 'Slow Motion', coins: 10 },
+				{ file: 'Barvo.png', label: 'Bravo', coins: 15 },
+				{ file: 'Apresiasi.png', label: 'Apresiasi', coins: 20 },
+				{ file: 'ModeMurka.png', label: 'Mode Murka', coins: 20 },
+				{ file: 'LOL.png', label: 'LOL', coins: 20 },
+				{ file: 'donat.png', label: 'Donat', coins: 30 },
+				{ file: 'PaperCrane.png', label: 'Paper Crane', coins: 99 },
+				{ file: 'JamurBernyanyi.png', label: 'Jamur Bernyanyi', coins: 99 },
+				{ file: 'Confetti.png', label: 'Confetti', coins: 100 },
+				{ file: 'Bouquet.png', label: 'Bouquet', coins: 100 },
+				{ file: 'Chickenandcola.png', label: 'Chicken & Cola', coins: 100 },
+				{ file: 'KacamataCinta.png', label: 'Kacamata Cinta', coins: 149 },
+				{ file: 'Hearts.png', label: 'Hearts', coins: 199 },
+				{ file: 'NaughtyCicken.png', label: 'Naughty Chicken', coins: 299 },
+				{ file: 'WhaleDiving.png', label: 'Whale Diving', coins: 2150 }
+			];
+
+			const DEFAULT_CONFIG = {
+				thankYouText: 'TERIMA KASIH!',
+				subtitleText: 'Atas giftnya, berkah selalu!',
+				durationSec: 5,
+				giftSizePx: 190,
+				thankYouSizePx: 48,
+				avatarSizePx: 76,
+				senderNameSizePx: 22,
+				fontId: 'DEFAULT',
+				bgDarkness: 0,
+				cardOpacity: 0,
+				minCoins: 1,
+				keepVisible: false,
+				showGiftName: true,
+				showCoins: true,
+				ttsEnabled: true
+			};
+
+			let config = { ...DEFAULT_CONFIG };
+			let currentStageScale = 1;
+			const giftQueue = [];
+			let activeGift = null;
+			let hideTimer = null;
+			let exitTimer = null;
+			let timerBarAnim = null;
+
+			const fxCanvas = document.getElementById('fxCanvas');
+			const fxCtx = fxCanvas.getContext('2d');
+			const scaleRoot = document.getElementById('scaleRoot');
+			const giftCard = document.getElementById('giftCard');
+			const giftIconImg = document.getElementById('giftIconImg');
+			const giftNamePill = document.getElementById('giftNamePill');
+			const senderAvatar = document.getElementById('senderAvatar');
+			const senderNameEl = document.getElementById('senderName');
+			const giftCountBadge = document.getElementById('giftCountBadge');
+			const giftCoinTag = document.getElementById('giftCoinTag');
+			const thankYouTitle = document.getElementById('thankYouTitle');
+			const thankYouSubtitle = document.getElementById('thankYouSubtitle');
+			const timerBarWrap = document.getElementById('timerBarWrap');
+			const timerBarFill = document.getElementById('timerBarFill');
+			const queuePill = document.getElementById('queuePill');
+
+			function updateResponsiveScale() {
+				const vw = window.innerWidth || document.documentElement.clientWidth || 390;
+				const vh = window.innerHeight || document.documentElement.clientHeight || 520;
+				const availW = Math.max(60, vw - 14);
+				const availH = Math.max(60, vh - 14);
+				// Measure natural card box (untransformed layout size)
+				const cardW = Math.max(240, giftCard.offsetWidth || 390);
+				const cardH = Math.max(240, giftCard.offsetHeight || 460);
+				const fitScale = Math.min(availW / cardW, availH / cardH, 1.35);
+				currentStageScale = Math.max(0.18, fitScale);
+				scaleRoot.style.setProperty('--stage-scale', currentStageScale.toFixed(4));
+			}
+			window.__applyResponsive916Stage = updateResponsiveScale;
+
+			function loadConfig() {
+				let raw = null;
+				try {
+					if (window.AndroidGameSettings && typeof window.AndroidGameSettings.loadSettings === 'function') {
+						raw = window.AndroidGameSettings.loadSettings(SETTINGS_KEY);
+					}
+				} catch (e) {}
+				if (!raw) {
+					try { raw = localStorage.getItem(SETTINGS_KEY); } catch (e) {}
+				}
+				if (raw) {
+					try {
+						const parsed = JSON.parse(raw);
+						config = { ...DEFAULT_CONFIG, ...parsed };
+					} catch (e) {}
+				}
+				sanitizeConfig();
+			}
+
+			function sanitizeConfig() {
+				config.thankYouText = String(config.thankYouText || 'TERIMA KASIH!').trim().slice(0, 40) || 'TERIMA KASIH!';
+				config.subtitleText = String(config.subtitleText || '').trim().slice(0, 80);
+				config.durationSec = Math.max(2, Math.min(15, parseInt(config.durationSec, 10) || 5));
+				config.giftSizePx = Math.max(100, Math.min(260, parseInt(config.giftSizePx, 10) || 190));
+				config.thankYouSizePx = Math.max(24, Math.min(80, parseInt(config.thankYouSizePx, 10) || 48));
+				config.avatarSizePx = Math.max(40, Math.min(130, parseInt(config.avatarSizePx, 10) || 76));
+				config.senderNameSizePx = Math.max(12, Math.min(40, parseInt(config.senderNameSizePx, 10) || 22));
+				const fid = String(config.fontId || 'DEFAULT').toUpperCase();
+				config.fontId = FONT_MAP[fid] ? fid : 'DEFAULT';
+				config.bgDarkness = Math.max(0, Math.min(100, parseInt(config.bgDarkness, 10) || 0));
+				config.cardOpacity = Math.max(0, Math.min(95, parseInt(config.cardOpacity, 10) || 0));
+				config.minCoins = Math.max(0, Math.min(100000, parseInt(config.minCoins, 10) || 0));
+				config.keepVisible = !!config.keepVisible;
+				config.showGiftName = config.showGiftName !== false;
+				config.showCoins = config.showCoins !== false;
+				config.ttsEnabled = config.ttsEnabled !== false;
+			}
+
+			function applyConfigVisuals() {
+				const root = document.documentElement;
+				root.style.setProperty('--bg-darkness', (config.bgDarkness / 100).toFixed(2));
+				root.style.setProperty('--card-opacity', (config.cardOpacity / 100).toFixed(2));
+				root.style.setProperty('--gift-size', config.giftSizePx + 'px');
+				root.style.setProperty('--thankyou-size', config.thankYouSizePx + 'px');
+				root.style.setProperty('--avatar-size', config.avatarSizePx + 'px');
+				root.style.setProperty('--sender-name-size', config.senderNameSizePx + 'px');
+				root.style.setProperty('--font-main', FONT_MAP[config.fontId] || FONT_MAP.DEFAULT);
+
+				thankYouTitle.textContent = config.thankYouText;
+				if (config.subtitleText) {
+					thankYouSubtitle.textContent = config.subtitleText;
+					thankYouSubtitle.classList.remove('hidden');
+				} else {
+					thankYouSubtitle.classList.add('hidden');
+				}
+
+				giftNamePill.classList.toggle('hidden', !config.showGiftName);
+				giftCoinTag.style.display = config.showCoins ? '' : 'none';
+				timerBarWrap.classList.toggle('hidden', config.keepVisible);
+
+				requestAnimationFrame(updateResponsiveScale);
+			}
+
+			function applyRemoteConfig(data) {
+				if (!data || typeof data !== 'object') return;
+				config = { ...DEFAULT_CONFIG, ...data };
+				sanitizeConfig();
+				try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(config)); } catch (e) {}
+				applyConfigVisuals();
+				if (activeGift) {
+					const coinStr = formatCoins(activeGift.totalCoins);
+					giftCoinTag.style.display = (config.showCoins && coinStr) ? '' : 'none';
+					restartHoldTimer();
+				}
+			}
+
+			function resolveLocalGiftAsset(giftName, giftAssetPath) {
+				const direct = String(giftAssetPath || '').trim();
+				if (direct && direct.startsWith('img/tiktokgift/')) return direct;
+
+				const raw = String(giftName || '').trim().toLowerCase();
+				if (!raw) return 'img/tiktokgift/mawar.png';
+
+				const stripped = raw.replace(/[^a-z0-9]/g, '');
+				for (let i = 0; i < GIFT_ASSETS.length; i++) {
+					const item = GIFT_ASSETS[i];
+					const baseFile = item.file.replace(/\.png$/i, '').toLowerCase();
+					const labelNorm = item.label.toLowerCase().replace(/[^a-z0-9]/g, '');
+					if (stripped === baseFile || stripped === labelNorm) {
+						return 'img/tiktokgift/' + item.file;
+					}
+				}
+
+				if (raw.includes('mawar')) return 'img/tiktokgift/mawar.png';
+				if (raw.includes('rosa') || raw.includes('rose')) return 'img/tiktokgift/rose.png';
+				if (raw.includes('ketupat')) return 'img/tiktokgift/ketupat.png';
+				if (raw.includes('sayap') || raw.includes('peri') || raw.includes('fairy')) return 'img/tiktokgift/Sayapperi.png';
+				if (raw.includes('rona') || raw.includes('blush') || raw.includes('peach')) return 'img/tiktokgift/Ronatipis.png';
+				if (raw.includes('tiket') || raw.includes('perjalanan') || raw.includes('journey') || raw.includes('travel')) return 'img/tiktokgift/TiketPerjalanan.png';
+				if (raw.includes('slow') || raw.includes('snail') || raw.includes('siput')) return 'img/tiktokgift/Slowmotion.png';
+				if (raw.includes('bravo') || raw.includes('barvo')) return 'img/tiktokgift/Barvo.png';
+				if (raw.includes('apresiasi') || raw.includes('appreciation') || raw.includes('busker') || raw.includes('guitar')) return 'img/tiktokgift/Apresiasi.png';
+				if (raw.includes('murka') || raw.includes('rage') || raw.includes('angry') || raw.includes('chili')) return 'img/tiktokgift/ModeMurka.png';
+				if (raw.includes('lol')) return 'img/tiktokgift/LOL.png';
+				if (raw.includes('donat') || raw.includes('donut') || raw.includes('doughnut')) return 'img/tiktokgift/donat.png';
+				if (raw.includes('crane')) return 'img/tiktokgift/PaperCrane.png';
+				if (raw.includes('jamur') || raw.includes('mushroom')) return 'img/tiktokgift/JamurBernyanyi.png';
+				if (raw.includes('confetti')) return 'img/tiktokgift/Confetti.png';
+				if (raw.includes('bouquet') || raw.includes('buket')) return 'img/tiktokgift/Bouquet.png';
+				if (raw.includes('cola')) return 'img/tiktokgift/Chickenandcola.png';
+				if (raw.includes('kacamata') || raw.includes('glasses')) return 'img/tiktokgift/KacamataCinta.png';
+				if (raw.includes('hearts')) return 'img/tiktokgift/Hearts.png';
+				if (raw.includes('naughty') || raw.includes('chicken') || raw.includes('ayam')) return 'img/tiktokgift/NaughtyCicken.png';
+				if (raw.includes('whale') || raw.includes('paus')) return 'img/tiktokgift/WhaleDiving.png';
+				if (raw.includes('finger') || raw.includes('heart') || raw.includes('hati')) return 'img/tiktokgift/fingerheart.png';
+				if (raw.includes('tiktok')) return 'img/tiktokgift/tiktok.png';
+				if (raw.includes('kopi') || raw.includes('coffee')) return 'img/tiktokgift/kopi.png';
+				if (raw.includes('krim') || raw.includes('cream') || raw.includes('kerucut')) return 'img/tiktokgift/kerucuteskrim.png';
+				if (raw.includes('kecup') || raw.includes('kiss')) return 'img/tiktokgift/kecupjauh.png';
+				if (raw.includes('headphone')) return 'img/tiktokgift/headphone.png';
+				if (raw.includes('hug') || raw.includes('peluk')) return 'img/tiktokgift/powerhug.png';
+
+				return null;
+			}
+
+			function buildFallbackGiftSvg() {
+				const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+					<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffd166"/><stop offset="100%" stop-color="#ff4d8d"/></linearGradient></defs>
+					<rect x="20" y="54" width="88" height="58" rx="12" fill="url(#g)" stroke="#fff" stroke-width="5"/>
+					<rect x="12" y="36" width="104" height="22" rx="8" fill="#fb7185" stroke="#fff" stroke-width="5"/>
+					<rect x="57" y="36" width="14" height="76" fill="#fef08a"/>
+					<path d="M64 36 C44 12, 24 22, 42 36 Z" fill="#fef08a" stroke="#fff" stroke-width="3"/>
+					<path d="M64 36 C84 12, 104 22, 86 36 Z" fill="#fef08a" stroke="#fff" stroke-width="3"/>
+				</svg>`;
+				return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+			}
+
+			function buildMonogramAvatarSvg(name) {
+				const safe = String(name || 'G').trim();
+				const initials = safe
+					.split(/\s+/)
+					.slice(0, 2)
+					.map(p => (p[0] || '').toUpperCase())
+					.join('') || 'G';
+				const palettes = [
+					['#ec4899', '#8b5cf6'],
+					['#f59e0b', '#ef4444'],
+					['#06b6d4', '#3b82f6'],
+					['#10b981', '#059669']
+				];
+				let hash = 0;
+				for (let i = 0; i < safe.length; i++) hash = (hash * 31 + safe.charCodeAt(i)) | 0;
+				const [c1, c2] = palettes[Math.abs(hash) % palettes.length];
+				const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+					<defs><linearGradient id="av" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
+					<circle cx="60" cy="60" r="60" fill="url(#av)"/>
+					<text x="60" y="69" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="44" fill="#fff">${initials}</text>
+				</svg>`;
+				return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+			}
+
+			function getEventProfilePic(data) {
+				if (!data) return '';
+				return data.profilePic || data.profilePictureUrl || data.userAvatar || data.avatarUrl || data.avatar || '';
+			}
+
+			function speakThankYou(entry) {
+				if (!config.ttsEnabled) return;
+				const countLabel = entry.count > 1 ? `${entry.count} kali ` : '';
+				const msg = `Terima kasih ${entry.nickname} atas ${countLabel}${entry.giftName}`;
+				try {
+					if (window.AndroidTts && typeof window.AndroidTts.speak === 'function') {
+						window.AndroidTts.speak(msg, true);
+						return;
+					}
+				} catch (e) {}
+				try {
+					if ('speechSynthesis' in window) {
+						window.speechSynthesis.cancel();
+						const u = new SpeechSynthesisUtterance(msg);
+						u.lang = 'id-ID';
+						u.rate = 1.02;
+						window.speechSynthesis.speak(u);
+					}
+				} catch (e) {}
+			}
+
+			// --- Sparkle & confetti particles (scaled proportionally to overlay size) ---
+			const particles = [];
+			let fxRaf = null;
+
+			function resizeCanvas() {
+				const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+				fxCanvas.width = Math.floor(window.innerWidth * dpr);
+				fxCanvas.height = Math.floor(window.innerHeight * dpr);
+				fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+				updateResponsiveScale();
+			}
+
+			function spawnBurst(intensity) {
+				const cx = window.innerWidth * 0.5;
+				const cy = window.innerHeight * 0.44;
+				const s = Math.max(0.28, Math.min(1.25, currentStageScale));
+				const count = Math.min(90, Math.max(20, Math.round((intensity || 42) * Math.max(0.55, s))));
+				const colors = ['#ffd166', '#ff4d8d', '#38bdf8', '#fde047', '#ffffff', '#34d399'];
+				for (let i = 0; i < count; i++) {
+					const angle = Math.random() * Math.PI * 2;
+					const speed = (2.2 + Math.random() * 6.4) * s;
+					particles.push({
+						x: cx,
+						y: cy,
+						vx: Math.cos(angle) * speed,
+						vy: Math.sin(angle) * speed - 2.0 * s,
+						size: (4 + Math.random() * 6) * s,
+						color: colors[i % colors.length],
+						life: 1,
+						decay: 0.013 + Math.random() * 0.014,
+						rot: Math.random() * Math.PI * 2,
+						vrot: (Math.random() - 0.5) * 0.25,
+						shape: i % 3,
+						grav: 0.14 * s
+					});
+				}
+				if (!fxRaf) fxRaf = requestAnimationFrame(stepParticles);
+			}
+
+			function stepParticles() {
+				fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+				for (let i = particles.length - 1; i >= 0; i--) {
+					const p = particles[i];
+					p.x += p.vx;
+					p.y += p.vy;
+					p.vy += p.grav;
+					p.vx *= 0.985;
+					p.rot += p.vrot;
+					p.life -= p.decay;
+					if (p.life <= 0) {
+						particles.splice(i, 1);
+						continue;
+					}
+					fxCtx.save();
+					fxCtx.globalAlpha = Math.max(0, p.life);
+					fxCtx.translate(p.x, p.y);
+					fxCtx.rotate(p.rot);
+					fxCtx.fillStyle = p.color;
+					if (p.shape === 0) {
+						fxCtx.beginPath();
+						fxCtx.arc(0, 0, p.size * 0.5, 0, Math.PI * 2);
+						fxCtx.fill();
+					} else if (p.shape === 1) {
+						fxCtx.fillRect(-p.size * 0.5, -p.size * 0.3, p.size, p.size * 0.6);
+					} else {
+						const sz = p.size * 0.7;
+						fxCtx.beginPath();
+						fxCtx.moveTo(0, -sz);
+						fxCtx.lineTo(sz * 0.3, -sz * 0.3);
+						fxCtx.lineTo(sz, 0);
+						fxCtx.lineTo(sz * 0.3, sz * 0.3);
+						fxCtx.lineTo(0, sz);
+						fxCtx.lineTo(-sz * 0.3, sz * 0.3);
+						fxCtx.lineTo(-sz, 0);
+						fxCtx.lineTo(-sz * 0.3, -sz * 0.3);
+						fxCtx.closePath();
+						fxCtx.fill();
+					}
+					fxCtx.restore();
+				}
+				if (particles.length > 0) {
+					fxRaf = requestAnimationFrame(stepParticles);
+				} else {
+					fxRaf = null;
+					fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+				}
+			}
+
+			function formatCoins(coins) {
+				const n = Number(coins) || 0;
+				if (n <= 0) return '';
+				return n.toLocaleString('id-ID') + ' Koin';
+			}
+
+			function updateQueuePill() {
+				if (giftQueue.length > 0) {
+					queuePill.textContent = `+${giftQueue.length} antrian`;
+					queuePill.classList.add('visible');
+				} else {
+					queuePill.classList.remove('visible');
+				}
+			}
+
+			function setGiftImage(src, fallbackRemote) {
+				giftIconImg.onerror = () => {
+					if (fallbackRemote && giftIconImg.dataset.triedRemote !== '1') {
+						giftIconImg.dataset.triedRemote = '1';
+						giftIconImg.src = fallbackRemote;
+					} else {
+						giftIconImg.onerror = null;
+						giftIconImg.src = buildFallbackGiftSvg();
+					}
+				};
+				giftIconImg.dataset.triedRemote = '0';
+				giftIconImg.src = src;
+			}
+
+			function setSenderAvatar(avatarUrl, nickname) {
+				const fallback = buildMonogramAvatarSvg(nickname);
+				senderAvatar.onerror = () => {
+					senderAvatar.onerror = null;
+					senderAvatar.src = fallback;
+				};
+				senderAvatar.src = avatarUrl || fallback;
+			}
+
+			function triggerPopBump() {
+				giftIconImg.classList.remove('pop-bump');
+				void giftIconImg.offsetWidth;
+				giftIconImg.classList.add('pop-bump');
+
+				giftCountBadge.classList.remove('combo-pop');
+				void giftCountBadge.offsetWidth;
+				giftCountBadge.classList.add('combo-pop');
+			}
+
+			function restartHoldTimer() {
+				clearTimeout(hideTimer);
+				clearTimeout(exitTimer);
+				if (timerBarAnim) {
+					try { timerBarAnim.cancel(); } catch (e) {}
+					timerBarAnim = null;
+				}
+				if (config.keepVisible && giftQueue.length === 0) {
+					timerBarWrap.classList.add('hidden');
+					return;
+				}
+				timerBarWrap.classList.remove('hidden');
+				const holdMs = config.durationSec * 1000;
+				try {
+					timerBarFill.style.transform = 'scaleX(1)';
+					timerBarAnim = timerBarFill.animate(
+						[{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }],
+						{ duration: holdMs, easing: 'linear', fill: 'forwards' }
+					);
+				} catch (e) {}
+				hideTimer = setTimeout(() => {
+					if (giftQueue.length > 0) {
+						showNextGift();
+					} else if (!config.keepVisible) {
+						giftCard.classList.remove('visible');
+						giftCard.classList.add('exiting');
+						exitTimer = setTimeout(() => {
+							giftCard.classList.remove('exiting');
+							activeGift = null;
+						}, 360);
+					}
+				}, holdMs);
+			}
+
+			function renderGiftEntry(entry, isComboUpdate) {
+				activeGift = entry;
+
+				if (!isComboUpdate) {
+					const localAsset = resolveLocalGiftAsset(entry.giftName, entry.giftAssetPath);
+					const primarySrc = localAsset || entry.giftPictureUrl || 'img/tiktokgift/mawar.png';
+					const remoteFallback = localAsset ? entry.giftPictureUrl : '';
+					setGiftImage(primarySrc, remoteFallback);
+					setSenderAvatar(entry.avatarUrl, entry.nickname);
+				} else if (entry.avatarUrl) {
+					setSenderAvatar(entry.avatarUrl, entry.nickname);
+				}
+
+				giftNamePill.textContent = entry.giftName;
+				senderNameEl.textContent = entry.nickname;
+				giftCountBadge.textContent = `${entry.count}x`;
+				const coinStr = formatCoins(entry.totalCoins);
+				giftCoinTag.textContent = coinStr;
+				giftCoinTag.style.display = (config.showCoins && coinStr) ? '' : 'none';
+
+				giftCard.classList.remove('exiting');
+				void giftCard.offsetWidth;
+				updateResponsiveScale();
+				giftCard.classList.add('visible');
+
+				triggerPopBump();
+				spawnBurst(isComboUpdate ? 28 : (entry.totalCoins >= 100 ? 78 : 44));
+				updateQueuePill();
+				restartHoldTimer();
+			}
+
+			function showNextGift() {
+				if (giftQueue.length === 0) return;
+				const next = giftQueue.shift();
+				renderGiftEntry(next, false);
+				speakThankYou(next);
+			}
+
+			function enqueueGift(entry) {
+				if (
+					activeGift &&
+					activeGift.senderKey === entry.senderKey &&
+					activeGift.giftKey === entry.giftKey
+				) {
+					if (entry.isCumulative && entry.count >= activeGift.count) {
+						activeGift.count = entry.count;
+						activeGift.totalCoins = Math.max(activeGift.totalCoins, entry.totalCoins);
+					} else {
+						activeGift.count += entry.count;
+						activeGift.totalCoins += entry.totalCoins;
+					}
+					if (entry.avatarUrl) activeGift.avatarUrl = entry.avatarUrl;
+					renderGiftEntry(activeGift, true);
+					return;
+				}
+
+				const queued = giftQueue.find(
+					g => g.senderKey === entry.senderKey && g.giftKey === entry.giftKey
+				);
+				if (queued) {
+					if (entry.isCumulative && entry.count >= queued.count) {
+						queued.count = entry.count;
+						queued.totalCoins = Math.max(queued.totalCoins, entry.totalCoins);
+					} else {
+						queued.count += entry.count;
+						queued.totalCoins += entry.totalCoins;
+					}
+					if (entry.avatarUrl) queued.avatarUrl = entry.avatarUrl;
+					updateQueuePill();
+					return;
+				}
+
+				if (!activeGift) {
+					renderGiftEntry(entry, false);
+					speakThankYou(entry);
+				} else if (config.keepVisible && giftQueue.length === 0 && !hideTimer) {
+					renderGiftEntry(entry, false);
+					speakThankYou(entry);
+				} else {
+					giftQueue.push(entry);
+					if (giftQueue.length > 25) giftQueue.shift();
+					updateQueuePill();
+					if (config.keepVisible) restartHoldTimer();
+				}
+			}
+
+			function handleGiftEvent(data) {
+				if (!data) return;
+				const rawGiftName = String(data.giftName || 'Gift').trim() || 'Gift';
+				const repeatCount = Math.max(1, parseInt(data.repeatCount ?? data.count ?? data.giftCount ?? 1, 10) || 1);
+				const rawCoins = Number(data.diamondCount ?? data.coinCount ?? data.coins ?? 0);
+				const totalCoins = (!isNaN(rawCoins) && rawCoins > 0) ? Math.floor(rawCoins) : 0;
+				if (!data.isDemo && config.minCoins > 0 && totalCoins > 0 && totalCoins < config.minCoins) {
+					return;
+				}
+				const nickname = String(data.nickname || data.uniqueId || data.userId || 'Penonton').trim() || 'Penonton';
+				const senderKey = String(data.uniqueId || data.userId || nickname).toLowerCase().trim();
+				const giftKey = rawGiftName.toLowerCase().trim();
+				const avatarUrl = getEventProfilePic(data);
+				const giftPictureUrl = data.giftPictureUrl || data.giftImage || '';
+				const giftAssetPath = data.giftAssetPath || '';
+
+				enqueueGift({
+					senderKey,
+					giftKey,
+					nickname,
+					avatarUrl,
+					giftName: rawGiftName,
+					giftAssetPath,
+					giftPictureUrl,
+					count: repeatCount,
+					totalCoins,
+					isCumulative: data.repeatEnd === false
+				});
+			}
+
+			// Cross-source deduplication & live bridge/socket listeners
+			const recentCrossEvents = new Map();
+			function dispatchLiveEvent(source, event, data) {
+				if (!data) return;
+				if (event === 'giftoverlay_config') {
+					applyRemoteConfig(data);
+					return;
+				}
+				if (event === 'giftoverlay_clear') {
+					clearTimeout(hideTimer);
+					clearTimeout(exitTimer);
+					giftQueue.length = 0;
+					activeGift = null;
+					giftCard.classList.remove('visible', 'exiting');
+					updateQueuePill();
+					return;
+				}
+				if (event !== 'gift') return;
+
+				if (!data.isDemo) {
+					const uid = data.uniqueId || data.userId || data.nickname || '';
+					const giftName = data.giftName || '';
+					const count = data.repeatCount ?? data.count ?? 1;
+					const coins = data.diamondCount ?? data.coinCount ?? data.coins ?? 0;
+					const sig = `${event}|${uid}|${giftName}|${count}|${coins}`;
+					const now = Date.now();
+					const prev = recentCrossEvents.get(sig);
+					if (prev && prev.source !== source && (now - prev.ts) < 1200) return;
+					recentCrossEvents.set(sig, { source, ts: now });
+					if (recentCrossEvents.size > 120) {
+						const oldest = recentCrossEvents.keys().next().value;
+						recentCrossEvents.delete(oldest);
+					}
+				}
+				handleGiftEvent(data);
+			}
+
+			window.triggerSocketEvent = function(event, dataStr) {
+				try {
+					const data = (typeof dataStr === 'string') ? JSON.parse(dataStr) : dataStr;
+					dispatchLiveEvent('bridge', event, data);
+				} catch (e) {}
+			};
+
+			function initRoomConnection() {
+				if (typeof io === 'undefined') {
+					window.io = function(rawUrl, options) {
+						const handlers = {};
+						let ws = null;
+						const cleanRoom = (options && options.query && options.query.room) ? options.query.room : currentRoom;
+						function connectWs() {
+							try {
+								let wsUrl = String(rawUrl || SERVER_HOST)
+									.replace('https://', 'wss://')
+									.replace('http://', 'ws://')
+									.replace(/\/$/, '');
+								if (!wsUrl.includes('/socket.io/')) wsUrl += '/socket.io/?EIO=4&transport=websocket';
+								if (cleanRoom && !wsUrl.includes('room=')) wsUrl += '&room=' + encodeURIComponent(cleanRoom);
+								ws = new WebSocket(wsUrl);
+								ws.onmessage = function(e) {
+									const msg = String(e.data);
+									if (msg === '2' || msg.startsWith('2')) { ws.send('3'); return; }
+									if (msg.startsWith('0{')) { ws.send('40'); return; }
+									if (msg.startsWith('40')) {
+										if (handlers['connect']) handlers['connect'].forEach(cb => cb());
+										if (cleanRoom) {
+											ws.send('42' + JSON.stringify(['connect-tiktok', { username: cleanRoom, room: cleanRoom }]));
+										}
+										return;
+									}
+									if (msg.startsWith('42[')) {
+										try {
+											const parsed = JSON.parse(msg.substring(2));
+											if (handlers[parsed[0]]) handlers[parsed[0]].forEach(cb => cb(parsed[1]));
+										} catch (err) {}
+									}
+								};
+								ws.onclose = function() { setTimeout(connectWs, 4000); };
+							} catch (e) { setTimeout(connectWs, 5000); }
+						}
+						connectWs();
+						return {
+							on: function(ev, cb) {
+								if (!handlers[ev]) handlers[ev] = [];
+								handlers[ev].push(cb);
+							},
+							emit: function(ev, data) {
+								if (ws && ws.readyState === WebSocket.OPEN) {
+									ws.send('42' + JSON.stringify([ev, data]));
+								}
+							}
+						};
+					};
+				}
+
+				const socket = io(SERVER_HOST, {
+					query: { room: currentRoom },
+					transports: ['websocket', 'polling'],
+					reconnection: true,
+					reconnectionDelay: 2000
+				});
+				window.socket = socket;
+
+				socket.on('connect', () => {
+					if (currentRoom && typeof socket.emit === 'function') {
+						socket.emit('connect-tiktok', { username: currentRoom, room: currentRoom });
+					}
+				});
+
+				socket.on('gift', (data) => dispatchLiveEvent('socket', 'gift', data));
+			}
+
+			loadConfig();
+			applyConfigVisuals();
+			resizeCanvas();
+			window.addEventListener('resize', resizeCanvas);
+			if (typeof ResizeObserver !== 'undefined') {
+				try {
+					const ro = new ResizeObserver(() => resizeCanvas());
+					ro.observe(document.documentElement);
+				} catch (e) {}
+			}
+			initRoomConnection();
+		})();
+	</script>
+</body>
+</html>

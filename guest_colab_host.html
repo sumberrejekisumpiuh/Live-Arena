@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Host Overlay — Kamera Tamu Colab</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      opacity: 0;
+      transform: scale(0.82);
+      transition: opacity 0.25s ease, transform 0.28s ease;
+    }
+    #stage.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+    #frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060912;
+      border: 3px solid #25f4ee;
+      border-radius: 22px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    #frame.shape-circle {
+      border-radius: 50%;
+    }
+    #frame.shape-square {
+      border-radius: 4px;
+    }
+    #frame.shape-rounded {
+      border-radius: 22px;
+    }
+    #frame.fullscreen-stage {
+      border-radius: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    video#remoteVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #060912;
+      display: block;
+    }
+    video#remoteVideo::-webkit-media-controls,
+    video#remoteVideo::-webkit-media-controls-start-playback-button {
+      display: none !important;
+      -webkit-appearance: none;
+    }
+    img#relayVideoImg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #060912;
+      display: none;
+      z-index: 1;
+    }
+    img#relayVideoImg.active {
+      display: block;
+    }
+    #connectingOverlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      background: radial-gradient(circle at center, #111b33 0%, #060912 100%);
+      color: #e2e8f0;
+      text-align: center;
+      pointer-events: none;
+      z-index: 2;
+      transition: opacity 0.2s ease;
+    }
+    #connectingOverlay.hidden {
+      opacity: 0;
+      display: none;
+    }
+    .spinner {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 3px solid rgba(37, 244, 238, 0.25);
+      border-top-color: #25f4ee;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .conn-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #25f4ee;
+    }
+    #guestBadge {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      max-width: 88%;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(8, 12, 22, 0.78);
+      border: 1px solid rgba(37, 244, 238, 0.55);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 3;
+    }
+    #guestBadge.hidden { display: none; }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fe2c55;
+      flex-shrink: 0;
+    }
+    #idlePlaceholder {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      background: linear-gradient(180deg, rgba(16, 26, 48, 0.90) 0%, rgba(7, 11, 21, 0.94) 100%);
+      color: #ffffff;
+      text-align: center;
+      pointer-events: none;
+      z-index: 4;
+    }
+    #idlePlaceholder.show {
+      display: flex;
+    }
+    .idle-slot-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(37, 244, 238, 0.18);
+      border: 1px solid rgba(37, 244, 238, 0.55);
+      color: #25f4ee;
+      font-size: 9px;
+      font-weight: 800;
+    }
+    .idle-cam-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(37, 244, 238, 0.14);
+      border: 1.5px solid rgba(37, 244, 238, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .idle-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+    .idle-sub {
+      font-size: 9.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.82);
+      line-height: 1.28;
+      max-width: 92%;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="frame" class="shape-rounded">
+      <video id="remoteVideo" autoplay playsinline muted poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+      <img id="relayVideoImg" alt="" />
+      <div id="connectingOverlay">
+        <div class="spinner"></div>
+        <div class="conn-label" id="connectingText">Menghubungkan video tamu...</div>
+      </div>
+      <div id="idlePlaceholder">
+        <div class="idle-slot-badge" id="idleSlotBadge">Slot 1</div>
+        <div class="idle-cam-circle">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#25f4ee" aria-hidden="true">
+            <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
+          </svg>
+        </div>
+        <div class="idle-title">Tamu Colab</div>
+        <div class="idle-sub">Silahkan Minta Aplikasi OpenCam ke Host</div>
+      </div>
+      <div id="guestBadge">
+        <span class="live-dot"></span>
+        <span id="guestNameText">@tamu</span>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="hostCamCanvas" width="240" height="320" style="position:fixed;left:-9999px;top:-9999px;width:240px;height:320px;opacity:0.01;pointer-events:none;"></canvas>
+
+  <script>
+    (function () {
+      const qs = new URLSearchParams(window.location.search);
+      const overlayId = qs.get('overlayId') || 'guest_colab';
+      const roomName = (qs.get('room') || '').trim().toLowerCase().replace(/^@+/, '');
+      const isPrimary = qs.get('primary') !== '0';
+      let audioCapable = qs.get('audioCapable') !== '0';
+      let useNativeFeed = qs.get('nativeFeed') === '1';
+      let showIdlePlaceholder = qs.get('showIdle') === '1';
+      let slotNumber = Math.max(1, parseInt(qs.get('slot') || '1', 10) || 1);
+
+      function normalizeServerOrigin(raw) {
+        let s = String(raw || '').trim();
+        if (!s) return 'https://game-tiktok.onrender.com';
+        if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+        return s.replace(/\/+$/, '');
+      }
+
+      const serverOrigin = normalizeServerOrigin(qs.get('server'));
+      const stage = document.getElementById('stage');
+      const frame = document.getElementById('frame');
+      const remoteVideo = document.getElementById('remoteVideo');
+      const relayVideoImg = document.getElementById('relayVideoImg');
+      const connectingOverlay = document.getElementById('connectingOverlay');
+      const connectingText = document.getElementById('connectingText');
+      const idlePlaceholder = document.getElementById('idlePlaceholder');
+      const idleSlotBadge = document.getElementById('idleSlotBadge');
+      const guestBadge = document.getElementById('guestBadge');
+      const guestNameText = document.getElementById('guestNameText');
+      const hostCamCanvas = document.getElementById('hostCamCanvas');
+      const hostCamCtx = hostCamCanvas ? hostCamCanvas.getContext('2d') : null;
+
+      let visuals = {
+        frameShape: (qs.get('shape') || 'ROUNDED').toUpperCase(),
+        borderColorHex: qs.get('border') || '#25F4EE',
+        showUsernameBadge: qs.get('badge') !== '0',
+        muteGuestAudio: qs.get('muted') === '1'
+      };
+
+      let roomSettings = {
+        requireGift: qs.get('requireGift') === '1',
+        requiredGiftName: qs.get('giftName') || 'Mawar',
+        minCoins: Math.max(1, parseInt(qs.get('minCoins') || '1', 10) || 1),
+        autoAcceptOnGift: qs.get('autoAccept') === '1'
+      };
+
+      const hostInstanceId = 'host_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      let socket = null;
+      let pc = null;
+      let activeGuest = null;
+      let remoteMediaStream = null;
+      let pendingRemoteCandidates = [];
+      let remoteDescReady = false;
+      let iceConfigFetched = false;
+      let iceProvider = 'default-stun';
+      let playRetryInterval = null;
+      let stallWatchdogTimer = null;
+      let iceDisconnectTimer = null;
+      let autoRenegotiateCount = 0;
+      let offerSequence = 0;
+
+      let hostOutStream = null;
+      let hostAudioStream = null;
+      let hostCanvasStream = null;
+      let hostDirectVideoStream = null;
+      let hasReceivedNativeFrame = false;
+      const frameLoaderImg = new Image();
+      frameLoaderImg.onload = function () {
+        if (!hostCamCtx || !hostCamCanvas) return;
+        const cw = hostCamCanvas.width;
+        const ch = hostCamCanvas.height;
+        const iw = frameLoaderImg.naturalWidth || cw;
+        const ih = frameLoaderImg.naturalHeight || ch;
+        const scale = Math.max(cw / iw, ch / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        const dx = (cw - dw) / 2;
+        const dy = (ch - dh) / 2;
+        hostCamCtx.drawImage(frameLoaderImg, dx, dy, dw, dh);
+        hasReceivedNativeFrame = true;
+      };
+
+      function drawWaitingHostFrame() {
+        if (!hostCamCtx || !hostCamCanvas) return;
+        const cw = hostCamCanvas.width;
+        const ch = hostCamCanvas.height;
+        const grad = hostCamCtx.createLinearGradient(0, 0, 0, ch);
+        grad.addColorStop(0, '#172038');
+        grad.addColorStop(1, '#080c14');
+        hostCamCtx.fillStyle = grad;
+        hostCamCtx.fillRect(0, 0, cw, ch);
+        hostCamCtx.fillStyle = '#25f4ee';
+        hostCamCtx.font = 'bold 18px sans-serif';
+        hostCamCtx.textAlign = 'center';
+        hostCamCtx.fillText('HOST LIVE', cw / 2, ch / 2 - 6);
+        hostCamCtx.fillStyle = '#94a3b8';
+        hostCamCtx.font = '12px sans-serif';
+        hostCamCtx.fillText('@' + (roomName || 'host'), cw / 2, ch / 2 + 16);
+      }
+
+      let iceServers = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ];
+
+      function shouldMuteGuestAudio() {
+        return Boolean(visuals.muteGuestAudio || (activeGuest && activeGuest.muted));
+      }
+
+      function syncIdlePlaceholderVisibility() {
+        const shouldShow = Boolean(showIdlePlaceholder && !activeGuest);
+        if (idleSlotBadge) idleSlotBadge.textContent = 'Slot ' + slotNumber;
+        if (idlePlaceholder) idlePlaceholder.classList.toggle('show', shouldShow);
+        if (shouldShow) {
+          stage.classList.add('visible');
+          connectingOverlay.classList.add('hidden');
+          guestBadge.classList.add('hidden');
+        } else if (!activeGuest) {
+          stage.classList.remove('visible');
+        }
+      }
+
+      function applyVisuals() {
+        frame.classList.remove('shape-circle', 'shape-rounded', 'shape-square');
+        if (visuals.frameShape === 'CIRCLE') frame.classList.add('shape-circle');
+        else if (visuals.frameShape === 'SQUARE') frame.classList.add('shape-square');
+        else frame.classList.add('shape-rounded');
+        frame.style.borderColor = visuals.borderColorHex || '#25F4EE';
+        guestBadge.classList.toggle('hidden', !visuals.showUsernameBadge || !activeGuest);
+        remoteVideo.muted = shouldMuteGuestAudio();
+        syncIdlePlaceholderVisibility();
+      }
+
+      applyVisuals();
+
+      function stopPlayAndStallTimers() {
+        if (playRetryInterval) {
+          clearInterval(playRetryInterval);
+          playRetryInterval = null;
+        }
+        if (stallWatchdogTimer) {
+          clearTimeout(stallWatchdogTimer);
+          stallWatchdogTimer = null;
+        }
+        if (iceDisconnectTimer) {
+          clearTimeout(iceDisconnectTimer);
+          iceDisconnectTimer = null;
+        }
+      }
+
+      function markVideoReadyIfDecoded() {
+        if (remoteVideo && remoteVideo.videoWidth > 0 && remoteVideo.videoHeight > 0) {
+          connectingOverlay.classList.add('hidden');
+          autoRenegotiateCount = 0;
+          if (stallWatchdogTimer) {
+            clearTimeout(stallWatchdogTimer);
+            stallWatchdogTimer = null;
+          }
+          if (iceDisconnectTimer) {
+            clearTimeout(iceDisconnectTimer);
+            iceDisconnectTimer = null;
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function ensureRemoteVideoPlaying() {
+        if (!remoteVideo || !remoteVideo.srcObject) return;
+        const desiredMuted = shouldMuteGuestAudio();
+        remoteVideo.muted = desiredMuted;
+        const p = remoteVideo.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            markVideoReadyIfDecoded();
+          }).catch(() => {
+            // If unmuted autoplay was blocked by WebView, start muted then restore desired audio state
+            remoteVideo.muted = true;
+            const p2 = remoteVideo.play();
+            if (p2 && typeof p2.then === 'function') {
+              p2.then(() => {
+                markVideoReadyIfDecoded();
+                if (!desiredMuted) {
+                  setTimeout(() => {
+                    if (remoteVideo && !shouldMuteGuestAudio()) {
+                      remoteVideo.muted = false;
+                    }
+                  }, 250);
+                }
+              }).catch(() => {});
+            }
+          });
+        }
+      }
+
+      ['loadedmetadata', 'loadeddata', 'canplay', 'playing', 'resize', 'timeupdate'].forEach((evName) => {
+        remoteVideo.addEventListener(evName, () => {
+          if (remoteVideo.paused && remoteVideo.srcObject) {
+            ensureRemoteVideoPlaying();
+          }
+          markVideoReadyIfDecoded();
+        });
+      });
+
+      function pushStateToAndroid(stateObj) {
+        try {
+          if (window.AndroidColabHost && typeof window.AndroidColabHost.onRoomState === 'function') {
+            window.AndroidColabHost.onRoomState(overlayId, JSON.stringify(stateObj));
+          }
+        } catch (_) {}
+      }
+
+      function stopHostOutgoingMedia() {
+        [hostAudioStream, hostCanvasStream, hostDirectVideoStream, hostOutStream].forEach((st) => {
+          if (st) {
+            try { st.getTracks().forEach((t) => t.stop()); } catch (_) {}
+          }
+        });
+        hostAudioStream = null;
+        hostCanvasStream = null;
+        hostDirectVideoStream = null;
+        hostOutStream = null;
+      }
+
+      function resetPeerOnly() {
+        stopPlayAndStallTimers();
+        remoteDescReady = false;
+        if (pc) {
+          try {
+            pc.onicecandidate = null;
+            pc.ontrack = null;
+            pc.onconnectionstatechange = null;
+            pc.oniceconnectionstatechange = null;
+            pc.close();
+          } catch (_) {}
+          pc = null;
+        }
+        remoteMediaStream = null;
+      }
+
+      function clearRemoteVideo() {
+        resetPeerOnly();
+        pendingRemoteCandidates = [];
+        autoRenegotiateCount = 0;
+        stopHostOutgoingMedia();
+        remoteVideo.srcObject = null;
+        connectingOverlay.classList.remove('hidden');
+        connectingText.textContent = 'Menghubungkan video tamu...';
+        syncIdlePlaceholderVisibility();
+      }
+
+      async function hasAudioInputDevice() {
+        if (!audioCapable) return false;
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') return true;
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          if (Array.isArray(devices) && devices.length > 0) {
+            return devices.some((d) => d && d.kind === 'audioinput');
+          }
+        } catch (_) {}
+        return true;
+      }
+
+      function withTimeout(promise, ms) {
+        return new Promise((resolve) => {
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) { settled = true; resolve(null); }
+          }, ms);
+          Promise.resolve(promise).then((val) => {
+            if (!settled) { settled = true; clearTimeout(timer); resolve(val); }
+          }).catch(() => {
+            if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+          });
+        });
+      }
+
+      async function acquireHostAudioStream() {
+        if (!audioCapable || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+        if (!(await hasAudioInputDevice())) return null;
+        try {
+          const st = await withTimeout(
+            navigator.mediaDevices.getUserMedia({
+              video: false,
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+            }),
+            650
+          );
+          if (st) return st;
+        } catch (err) {
+          const name = err && err.name ? String(err.name) : '';
+          if (name === 'OverconstrainedError') {
+            try {
+              const st2 = await withTimeout(
+                navigator.mediaDevices.getUserMedia({ video: false, audio: true }),
+                450
+              );
+              if (st2) return st2;
+            } catch (_) {}
+          }
+        }
+        return null;
+      }
+
+      async function acquireHostDirectVideoStream() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+        const isPortrait = window.innerHeight >= window.innerWidth;
+        const attempts = [
+          {
+            c: {
+              video: {
+                facingMode: { ideal: 'user' },
+                width: { ideal: isPortrait ? 480 : 640 },
+                height: { ideal: isPortrait ? 640 : 480 },
+                aspectRatio: { ideal: isPortrait ? (3 / 4) : (4 / 3) },
+                frameRate: { ideal: 15, max: 24 },
+                resizeMode: 'none'
+              },
+              audio: false
+            },
+            ms: 700
+          },
+          { c: { video: { facingMode: { ideal: 'user' }, resizeMode: 'none' }, audio: false }, ms: 500 },
+          { c: { video: { facingMode: { ideal: 'user' } }, audio: false }, ms: 500 }
+        ];
+        for (const item of attempts) {
+          try {
+            const st = await withTimeout(navigator.mediaDevices.getUserMedia(item.c), item.ms);
+            if (st) {
+              try {
+                const vt = st.getVideoTracks()[0];
+                if (vt && typeof vt.getCapabilities === 'function' && typeof vt.applyConstraints === 'function') {
+                  const caps = vt.getCapabilities();
+                  if (caps && caps.zoom && typeof caps.zoom.min === 'number' && typeof caps.zoom.max === 'number') {
+                    const normalZoom = Math.min(caps.zoom.max, Math.max(caps.zoom.min, 1.0));
+                    await vt.applyConstraints({ advanced: [{ zoom: normalZoom }] });
+                  }
+                }
+              } catch (_) {}
+              return st;
+            }
+          } catch (_) {}
+        }
+        return null;
+      }
+
+      async function prepareHostOutgoingStream() {
+        // Reuse healthy existing host outgoing stream to avoid getUserMedia delay on renegotiation
+        if (hostOutStream && hostOutStream.getTracks().some((t) => t.readyState === 'live')) {
+          return hostOutStream;
+        }
+        stopHostOutgoingMedia();
+        const combined = new MediaStream();
+
+        // 1. Host Video Track: use shared CameraX canvas feed when available (no Camera2 conflict!)
+        let hasVideo = false;
+        if (useNativeFeed && hostCamCanvas && typeof hostCamCanvas.captureStream === 'function') {
+          if (!hasReceivedNativeFrame) drawWaitingHostFrame();
+          try {
+            hostCanvasStream = hostCamCanvas.captureStream(15);
+            const vTrack = hostCanvasStream.getVideoTracks()[0];
+            if (vTrack) {
+              combined.addTrack(vTrack);
+              hasVideo = true;
+            }
+          } catch (_) {}
+        }
+
+        // Fallback for Floating Mode / standalone where SharedCameraFeedHost isn't active
+        if (!hasVideo) {
+          hostDirectVideoStream = await acquireHostDirectVideoStream();
+          const vTrack = hostDirectVideoStream && hostDirectVideoStream.getVideoTracks()[0];
+          if (vTrack) {
+            combined.addTrack(vTrack);
+            hasVideo = true;
+          } else if (hostCamCanvas && typeof hostCamCanvas.captureStream === 'function') {
+            if (!hasReceivedNativeFrame) drawWaitingHostFrame();
+            try {
+              hostCanvasStream = hostCamCanvas.captureStream(15);
+              const cvTrack = hostCanvasStream.getVideoTracks()[0];
+              if (cvTrack) combined.addTrack(cvTrack);
+            } catch (_) {}
+          }
+        }
+
+        // 2. Host Audio Track (for 2-way voice conversation with Guest)
+        hostAudioStream = await acquireHostAudioStream();
+        const aTrack = hostAudioStream && hostAudioStream.getAudioTracks()[0];
+        if (aTrack) {
+          combined.addTrack(aTrack);
+        }
+
+        hostOutStream = combined;
+        return hostOutStream;
+      }
+
+      async function fetchIceConfig() {
+        try {
+          const res = await fetch(serverOrigin + '/api/colab/ice-config', { cache: 'no-store' });
+          const data = await res.json();
+          if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+            iceServers = data.iceServers;
+            iceProvider = String(data.provider || 'server-ice');
+            iceConfigFetched = true;
+          }
+        } catch (_) {}
+      }
+
+      async function flushPendingRemoteCandidates(targetPc) {
+        if (!targetPc || !remoteDescReady || pendingRemoteCandidates.length === 0) return;
+        const queued = pendingRemoteCandidates.slice();
+        pendingRemoteCandidates = [];
+        for (const cand of queued) {
+          if (pc !== targetPc) return;
+          try {
+            await targetPc.addIceCandidate(new RTCIceCandidate(cand));
+          } catch (_) {}
+        }
+      }
+
+      function requestGuestRenegotiate(labelText) {
+        if (!activeGuest || !socket || !socket.connected) return;
+        connectingOverlay.classList.remove('hidden');
+        connectingText.textContent = labelText || 'Menyambungkan ulang video...';
+        socket.emit('colab-host-renegotiate', { room: roomName, guestSocketId: activeGuest.socketId });
+      }
+
+      function scheduleVideoStallRecovery(currentSeq) {
+        if (stallWatchdogTimer) clearTimeout(stallWatchdogTimer);
+        stallWatchdogTimer = setTimeout(() => {
+          if (currentSeq !== offerSequence) return;
+          if (!activeGuest || !socket || !socket.connected) return;
+          if (remoteVideo && remoteVideo.videoWidth > 0) return;
+          if (autoRenegotiateCount >= 1) return;
+          autoRenegotiateCount++;
+          const iceSt = pc ? pc.iceConnectionState : 'none';
+          requestGuestRenegotiate('Menyambungkan ulang P2P (' + iceSt + ')...');
+        }, 22000);
+      }
+
+      async function handleOffer(offerPayload) {
+        const mySeq = ++offerSequence;
+        resetPeerOnly();
+        // Clear any stale ICE candidates from previous RTCPeerConnection attempts (Socket.IO guarantees Offer arrives before its ICE candidates)
+        pendingRemoteCandidates = [];
+
+        if (idlePlaceholder) idlePlaceholder.classList.remove('show');
+        connectingOverlay.classList.remove('hidden');
+        connectingText.textContent = 'Menghubungkan video P2P...';
+        stage.classList.add('visible');
+
+        if (!iceConfigFetched) {
+          await withTimeout(fetchIceConfig(), 2500);
+        }
+        if (mySeq !== offerSequence) return;
+
+        const outgoing = await prepareHostOutgoingStream();
+        if (mySeq !== offerSequence) return;
+
+        const localPc = new RTCPeerConnection({ iceServers });
+        pc = localPc;
+        const candStats = { host: 0, srflx: 0, relay: 0 };
+
+        function reportDiag(iceState, detail) {
+          if (socket && socket.connected) {
+            socket.emit('colab-webrtc-diag', {
+              room: roomName,
+              role: 'host',
+              iceState: iceState,
+              candidates: candStats,
+              provider: iceProvider,
+              detail: detail || ''
+            });
+          }
+        }
+
+        // IMPORTANT: NEVER assign an empty MediaStream to remoteVideo.srcObject before tracks arrive!
+        remoteMediaStream = null;
+
+        localPc.ontrack = (ev) => {
+          if (pc !== localPc) return;
+          const incomingStream = (ev.streams && ev.streams[0]) ? ev.streams[0] : null;
+          if (incomingStream) {
+            if (remoteVideo.srcObject !== incomingStream) {
+              remoteVideo.srcObject = incomingStream;
+            }
+          } else if (ev.track) {
+            if (!remoteMediaStream) remoteMediaStream = new MediaStream();
+            if (!remoteMediaStream.getTracks().some((existing) => existing.id === ev.track.id)) {
+              remoteMediaStream.addTrack(ev.track);
+            }
+            if (ev.track.kind === 'video' || remoteVideo.srcObject !== remoteMediaStream) {
+              remoteVideo.srcObject = null;
+              remoteVideo.srcObject = remoteMediaStream;
+            }
+          }
+          if (ev.track && ev.track.kind === 'video') {
+            ev.track.onunmute = () => {
+              ensureRemoteVideoPlaying();
+            };
+          }
+          stage.classList.add('visible');
+          ensureRemoteVideoPlaying();
+        };
+
+        localPc.onicecandidate = (ev) => {
+          if (pc !== localPc) return;
+          if (ev.candidate && socket && socket.connected) {
+            const cStr = String(ev.candidate.candidate || '');
+            if (cStr.includes(' typ relay')) candStats.relay++;
+            else if (cStr.includes(' typ srflx')) candStats.srflx++;
+            else if (cStr.includes(' typ host')) candStats.host++;
+            const cand = typeof ev.candidate.toJSON === 'function'
+              ? ev.candidate.toJSON()
+              : {
+                  candidate: ev.candidate.candidate,
+                  sdpMid: ev.candidate.sdpMid,
+                  sdpMLineIndex: ev.candidate.sdpMLineIndex
+                };
+            socket.emit('colab-webrtc-ice', { room: roomName, candidate: cand });
+          }
+        };
+
+        localPc.oniceconnectionstatechange = () => {
+          if (pc !== localPc) return;
+          const st = localPc.iceConnectionState;
+          if (st === 'connected' || st === 'completed') {
+            if (iceDisconnectTimer) {
+              clearTimeout(iceDisconnectTimer);
+              iceDisconnectTimer = null;
+            }
+            autoRenegotiateCount = 0;
+            reportDiag(st);
+            ensureRemoteVideoPlaying();
+          } else if (st === 'disconnected') {
+            reportDiag(st);
+            // Give 4G/Wi-Fi P2P/TURN 6 seconds to self-heal; Guest coordinates retries to prevent collision
+            if (iceDisconnectTimer) clearTimeout(iceDisconnectTimer);
+            iceDisconnectTimer = setTimeout(() => {
+              iceDisconnectTimer = null;
+              if (pc !== localPc || !activeGuest) return;
+              if (localPc.iceConnectionState === 'disconnected' || localPc.iceConnectionState === 'failed') {
+                connectingOverlay.classList.remove('hidden');
+                connectingText.textContent = 'Sinyal berubah, menyambungkan ulang...';
+              }
+            }, 6000);
+          } else if (st === 'failed') {
+            if (iceDisconnectTimer) {
+              clearTimeout(iceDisconnectTimer);
+              iceDisconnectTimer = null;
+            }
+            reportDiag(st, candStats.relay === 0 ? 'no-relay-turn' : '');
+            connectingOverlay.classList.remove('hidden');
+            connectingText.textContent = candStats.relay === 0
+              ? 'P2P terblokir NAT 4G (TURN 0). Pasang Metered/Cloudflare TURN di Render.'
+              : 'Sinyal lambat, menunggu sambung ulang...';
+          }
+        };
+
+        localPc.onconnectionstatechange = () => {
+          if (pc !== localPc) return;
+          if (localPc.connectionState === 'connected') {
+            ensureRemoteVideoPlaying();
+          } else if (localPc.connectionState === 'failed' || localPc.connectionState === 'closed') {
+            if (!activeGuest) {
+              clearRemoteVideo();
+            }
+          }
+        };
+
+        await localPc.setRemoteDescription(new RTCSessionDescription(offerPayload.sdp));
+        if (pc !== localPc) return;
+
+        // Attach Host camera + voice tracks so Guest sees & hears Host in PiP
+        if (outgoing) {
+          outgoing.getTracks().forEach((track) => {
+            try { localPc.addTrack(track, outgoing); } catch (_) {}
+          });
+        }
+
+        const answer = await localPc.createAnswer();
+        if (pc !== localPc) return;
+        await localPc.setLocalDescription(answer);
+        if (pc !== localPc) return;
+        socket.emit('colab-webrtc-answer', {
+          room: roomName,
+          sdp: { type: answer.type, sdp: answer.sdp }
+        });
+
+        remoteDescReady = true;
+        await flushPendingRemoteCandidates(localPc);
+        if (pc !== localPc) return;
+
+        // Periodic play check for 8s to guarantee first video frame decodes & never stalls paused
+        let ticks = 0;
+        playRetryInterval = setInterval(() => {
+          ticks++;
+          if (markVideoReadyIfDecoded() || ticks > 16 || pc !== localPc) {
+            if (playRetryInterval) {
+              clearInterval(playRetryInterval);
+              playRetryInterval = null;
+            }
+            return;
+          }
+          ensureRemoteVideoPlaying();
+        }, 500);
+
+        scheduleVideoStallRecovery(mySeq);
+      }
+
+      function loadSocketIoScript() {
+        return new Promise((resolve, reject) => {
+          if (typeof window.io === 'function') return resolve();
+          const s = document.createElement('script');
+          s.src = serverOrigin + '/socket.io/socket.io.js';
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('Socket.IO load failed'));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function initHostSocket() {
+        if (!roomName) return;
+        fetchIceConfig();
+
+        try {
+          await loadSocketIoScript();
+        } catch (err) {
+          pushStateToAndroid({
+            room: roomName,
+            hostOnline: false,
+            error: 'Gagal memuat Socket.IO dari ' + serverOrigin,
+            pendingGuests: [],
+            activeGuest: null
+          });
+          return;
+        }
+
+        socket = window.io(serverOrigin, {
+          query: { room: roomName, role: 'colab-host' },
+          transports: ['websocket', 'polling'],
+          reconnection: true,
+          reconnectionDelay: 1000,
+          reconnectionDelayMax: 5000
+        });
+
+        socket.on('connect', () => {
+          socket.emit('colab-host-register', {
+            room: roomName,
+            isPrimary: isPrimary,
+            hostInstanceId: hostInstanceId,
+            settings: roomSettings
+          });
+        });
+
+        socket.on('disconnect', () => {
+          pushStateToAndroid({
+            room: roomName,
+            hostOnline: false,
+            pendingGuests: [],
+            activeGuest: activeGuest
+          });
+        });
+
+        socket.on('colab-room-state', (state = {}) => {
+          const prevUsername = activeGuest ? String(activeGuest.username || '').toLowerCase() : '';
+          activeGuest = state.activeGuest || null;
+          if (activeGuest) {
+            const nextUsername = String(activeGuest.username || '').toLowerCase();
+            if (nextUsername !== prevUsername) {
+              autoRenegotiateCount = 0;
+            }
+            guestNameText.textContent = '@' + (activeGuest.username || 'tamu');
+            applyVisuals();
+          } else {
+            clearRemoteVideo();
+          }
+          pushStateToAndroid(state);
+        });
+
+        socket.on('colab-webrtc-offer', async (payload = {}) => {
+          if (payload.sdp) {
+            try {
+              await handleOffer(payload);
+            } catch (err) {
+              console.warn('Host WebRTC offer error:', err);
+            }
+          }
+        });
+
+        socket.on('colab-webrtc-ice', async (payload = {}) => {
+          if (!payload || !payload.candidate) return;
+          if (pc && remoteDescReady) {
+            try {
+              await pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
+            } catch (_) {}
+          } else {
+            pendingRemoteCandidates.push(payload.candidate);
+          }
+        });
+      }
+
+      window.colabHostApi = {
+        approve: (guestSocketId) => {
+          pendingRemoteCandidates = [];
+          autoRenegotiateCount = 0;
+          if (socket && socket.connected && guestSocketId) {
+            socket.emit('colab-host-approve', { room: roomName, guestSocketId });
+          }
+        },
+        reject: (guestSocketId, reason) => {
+          if (socket && socket.connected && guestSocketId) {
+            socket.emit('colab-host-reject', { room: roomName, guestSocketId, reason: reason || '' });
+          }
+        },
+        kick: (guestSocketId, reason) => {
+          if (socket && socket.connected) {
+            socket.emit('colab-host-kick', { room: roomName, guestSocketId: guestSocketId || '', reason: reason || '' });
+          }
+          clearRemoteVideo();
+        },
+        setMuted: (muted) => {
+          visuals.muteGuestAudio = Boolean(muted);
+          applyVisuals();
+          if (socket && socket.connected) {
+            socket.emit('colab-host-mute', { room: roomName, muted: Boolean(muted) });
+          }
+        },
+        updateSettings: (settingsObj) => {
+          if (settingsObj && typeof settingsObj === 'object') {
+            roomSettings = {
+              requireGift: Boolean(settingsObj.requireGift),
+              requiredGiftName: String(settingsObj.requiredGiftName || ''),
+              minCoins: Math.max(1, parseInt(settingsObj.minCoins || 1, 10) || 1),
+              autoAcceptOnGift: Boolean(settingsObj.autoAcceptOnGift)
+            };
+            if (socket && socket.connected) {
+              socket.emit('colab-host-update-settings', { room: roomName, settings: roomSettings });
+            }
+          }
+        },
+        updateVisuals: (vObj) => {
+          if (vObj && typeof vObj === 'object') {
+            visuals = { ...visuals, ...vObj };
+            applyVisuals();
+          }
+        },
+        recordGift: (username, giftName, coins, repeatCount) => {
+          if (socket && socket.connected && username) {
+            socket.emit('colab-record-gift', {
+              room: roomName,
+              username,
+              giftName: giftName || 'Gift',
+              coins: coins || 1,
+              repeatCount: repeatCount || 1
+            });
+          }
+        },
+        setAudioCapable: (enabled) => {
+          audioCapable = Boolean(enabled);
+        },
+        setNativeFeed: (enabled) => {
+          useNativeFeed = Boolean(enabled);
+        },
+        setFullscreenStage: (enabled) => {
+          if (frame) frame.classList.toggle('fullscreen-stage', Boolean(enabled));
+        },
+        pushHostFrame: (dataUrl) => {
+          if (!dataUrl) return;
+          frameLoaderImg.src = dataUrl;
+        }
+      };
+
+      initHostSocket();
+    })();
+  </script>
+</body>
+</html>

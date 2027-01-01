@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <script src="js/web_access_guard.js?v=1798780458972"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cuci Steam Truk & Bus — TikTok Live Interactive</title>
+  <script src="js/responsive_916_stage.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+  <style>
+    /* Bundled Offline Custom Fonts for Vehicle Kata-Kata */
+    @font-face { font-family: 'CS_Lobster'; src: url('fonts/lobster.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'CS_Pacifico'; src: url('fonts/pacifico.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'CS_Bangers'; src: url('fonts/bangers.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'CS_Fredoka'; src: url('fonts/fredoka.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'CS_CaveatBrush'; src: url('fonts/caveat_brush.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'CS_Marker'; src: url('fonts/permanent_marker.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'CS_Anton'; src: url('fonts/anton.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'CS_PatuaOne'; src: url('fonts/patua_one.ttf') format('truetype'); font-display: swap; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b12;
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+    }
+
+    #stageRoot {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #05080f;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+
+    /* Minimalist Icon-Only Host Gear Button (bottom-left inside 9:16 stage, hideable) */
+    #btnHostMenu {
+      position: absolute;
+      left: 6px;
+      bottom: 8px;
+      z-index: 40;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: rgba(224, 242, 254, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 0.22s ease, transform 0.14s ease;
+    }
+
+    #btnHostMenu .gear-pill {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      background: rgba(8, 15, 28, 0.44);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    #btnHostMenu svg {
+      width: 16px;
+      height: 16px;
+      opacity: 0.82;
+      transition: transform 0.28s ease;
+    }
+
+    #btnHostMenu:active {
+      transform: scale(0.92);
+    }
+
+    #btnHostMenu:active .gear-pill,
+    #btnHostMenu:hover .gear-pill {
+      background: rgba(15, 23, 42, 0.78);
+      border-color: rgba(56, 189, 248, 0.7);
+    }
+
+    /* Hidden minimalist mode: nearly invisible corner tap hotspot so live screen stays 100% clean */
+    #btnHostMenu.hidden-minimal .gear-pill {
+      width: 10px;
+      height: 10px;
+      background: rgba(148, 163, 184, 0.22);
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    #btnHostMenu.hidden-minimal svg,
+    #btnHostMenu.hidden-minimal #liveDot {
+      display: none;
+    }
+
+    /* Tiny live status dot on corner of minimalist gear circle */
+    #liveDot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 6px #f59e0b;
+      flex-shrink: 0;
+    }
+    #liveDot.online {
+      background: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+    }
+
+    .drawer-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-hide-gear {
+      min-height: 36px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      background: rgba(15, 23, 42, 0.85);
+      color: #bae6fd;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-hide-gear.active {
+      background: rgba(2, 132, 199, 0.35);
+      border-color: #38bdf8;
+      color: #fde047;
+    }
+
+    /* Gift Alert Popup Banner (subtle top-right below LED monitor inside 9:16 stage) */
+    #giftBanner {
+      position: absolute;
+      top: 29%;
+      right: 10px;
+      z-index: 30;
+      max-width: 224px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.92));
+      border: 1.5px solid rgba(250, 204, 21, 0.85);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 18px rgba(250, 204, 21, 0.28);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateX(40px) scale(0.92);
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #giftBanner.show {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+
+    #giftBannerAvatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #facc15;
+      background: #1e293b;
+      flex-shrink: 0;
+    }
+
+    .gb-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .gb-title {
+      font-size: 11px;
+      font-weight: 900;
+      color: #fde047;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gb-sub {
+      font-size: 10px;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Host Control Drawer (fits strictly inside 9:16 stage) */
+    #hostDrawer {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 56px;
+      max-height: 76%;
+      overflow-y: auto;
+      z-index: 45;
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(9, 14, 26, 0.94);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(12px);
+      display: none;
+    }
+
+    #hostDrawer.open {
+      display: block;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .drawer-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #38bdf8;
+      letter-spacing: 0.4px;
+    }
+
+    .btn-close {
+      min-width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .sec-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #94a3b8;
+      margin: 10px 0 6px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .act-btn {
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .act-btn:active { transform: scale(0.96); }
+    .act-btn.pink { background: linear-gradient(135deg, #be185d, #ec4899); border-color: #f9a8d4; }
+    .act-btn.gold { background: linear-gradient(135deg, #b45309, #f59e0b); border-color: #fde047; color: #111827; }
+    .act-btn.cyan { background: linear-gradient(135deg, #0369a1, #0ea5e9); border-color: #7dd3fc; }
+    .act-btn.green { background: linear-gradient(135deg, #047857, #10b981); border-color: #6ee7b7; }
+    .act-btn.red { background: linear-gradient(135deg, #991b1b, #ef4444); border-color: #fca5a5; }
+    .act-btn.full { grid-column: span 2; }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .ctrl-row select, .ctrl-row input[type="text"], .ctrl-row input[type="number"] {
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .ctrl-row input[type="number"] {
+      width: 78px;
+      text-align: center;
+    }
+
+    .ctrl-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #38bdf8;
+    }
+
+    /* Gift Trigger Rules Cards */
+    #giftRulesList {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 6px 0 8px;
+    }
+
+    .gift-rule-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 12px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .gift-rule-card.disabled {
+      opacity: 0.55;
+      border-color: rgba(148, 163, 184, 0.2);
+    }
+
+    .gr-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .gr-top input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #facc15;
+      flex-shrink: 0;
+    }
+
+    .gr-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      object-fit: contain;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .gr-select {
+      flex: 1;
+      min-width: 0;
+      background: rgba(15, 23, 42, 0.98);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .gr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .gr-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .gr-field label {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    .gr-field input, .gr-field select {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.9);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 7px;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .gr-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .gr-mini-btn {
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(30, 41, 59, 0.92);
+    }
+
+    .gr-mini-btn.test {
+      background: linear-gradient(135deg, #b45309, #f59e0b);
+      color: #111827;
+      border-color: #fde047;
+    }
+
+    .gr-mini-btn.del {
+      background: rgba(153, 27, 27, 0.85);
+      border-color: rgba(248, 113, 113, 0.6);
+    }
+
+    /* Vehicle Kata-Kata Font Picker */
+    .font-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 6px 0 8px;
+    }
+
+    .font-chip {
+      min-height: 48px;
+      padding: 6px 4px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e2e8f0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .font-chip:active { transform: scale(0.95); }
+
+    .font-chip.active {
+      border-color: #facc15;
+      background: linear-gradient(135deg, rgba(30, 58, 138, 0.92), rgba(109, 40, 217, 0.85));
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+    }
+
+    .font-chip-sample {
+      font-size: 14px;
+      line-height: 1.15;
+      color: #fde047;
+    }
+
+    .font-chip-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: #cbd5e1;
+      font-family: 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .font-preview-box {
+      width: 100%;
+      padding: 10px 8px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(250, 204, 21, 0.45);
+      background: linear-gradient(135deg, #0f172a, #1e3a8a, #4c1d95);
+      text-align: center;
+      font-size: 20px;
+      line-height: 1.25;
+      color: #fef08a;
+      text-shadow: 0 2px 0 #090d16, 0 0 10px rgba(250, 204, 21, 0.55);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #quotesInput {
+      width: 100%;
+      min-height: 74px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      padding: 8px;
+      font-size: 11.5px;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    .hint-txt {
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div id="stageRoot">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Gift Alert Toast -->
+    <div id="giftBanner">
+      <img id="giftBannerAvatar" src="" alt="Gift Sender" />
+      <div class="gb-info">
+        <div class="gb-title" id="giftBannerTitle">🎁 GIFT VIP MASUK!</div>
+        <div class="gb-sub" id="giftBannerSub">@penonton • Full Body</div>
+      </div>
+    </div>
+
+    <!-- Minimalist Hideable Host Gear Button -->
+    <button id="btnHostMenu" type="button" aria-label="Pengaturan Cuci Steam" onclick="toggleHostDrawer()">
+      <span class="gear-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span id="liveDot"></span>
+      </span>
+    </button>
+
+    <!-- Host Control & Simulator Drawer -->
+    <div id="hostDrawer">
+      <div class="drawer-header">
+        <div class="drawer-title">🚛 PANEL CUCI STEAM</div>
+        <div class="drawer-header-actions">
+          <button class="btn-hide-gear" id="btnToggleHideGear" type="button" onclick="toggleHideMenuBtn()">👁️ Sembunyikan</button>
+          <button class="btn-close" type="button" onclick="toggleHostDrawer()">✕</button>
+        </div>
+      </div>
+
+      <div class="sec-label">Simulasi &amp; Tes Cepat</div>
+      <div class="btn-grid">
+        <button class="act-btn cyan" type="button" onclick="simJoin()">🏍️ Tes Penonton Masuk</button>
+        <button class="act-btn pink" type="button" onclick="simLike()">❤️ Tes Like / Slot</button>
+        <button class="act-btn gold" type="button" onclick="simGiftVehicle('bus')">🚌 Tes Gift Bus Airbrush</button>
+        <button class="act-btn gold" type="button" onclick="simGiftVehicle('truck_bak')">🚛 Tes Gift Truk Bak</button>
+        <button class="act-btn" type="button" onclick="simGift()">🎁 Tes Gift Acak</button>
+        <button class="act-btn" type="button" onclick="forceNextVehicle()">🔄 Ganti Kendaraan</button>
+        <button class="act-btn green full" id="btnDemoToggle" type="button" onclick="toggleDemoMode()">🎮 Mulai Mode Demo Otomatis</button>
+      </div>
+      <div class="ctrl-row" style="margin-top:4px;gap:6px;">
+        <input type="text" id="simChatInput" style="flex:1;min-width:0;" placeholder="Tes ketik komentar (setelah Gift Donat)..." maxlength="42" />
+        <button class="act-btn cyan" style="min-height:34px;padding:4px 10px;white-space:nowrap;" type="button" onclick="simChat()">💬 Kirim</button>
+      </div>
+
+      <div class="sec-label">Pengaturan Cuci Steam</div>
+      <div class="ctrl-row">
+        <span>Trigger Penonton Masuk</span>
+        <select id="selJoinVehicleMode" onchange="saveSettings()">
+          <option value="motor">🏍️ Sepeda Motor + Pengendara (Default)</option>
+          <option value="slots">🚛 Slot Truk (3 Foto) &amp; Bus (4 Foto)</option>
+        </select>
+      </div>
+      <div class="hint-txt" style="margin-bottom:6px;">Default: Penonton masuk langsung muncul dengan <b>Sepeda Motor &amp; Pengendara penuh lumpur</b> + foto profil &amp; nama di atasnya. Gift tetap prioritas munculkan <b>Truk Bak / Truk Box / Bus Airbrush</b>!</div>
+      <div class="ctrl-row">
+        <span>Jenis Truk &amp; Bus</span>
+        <select id="selVehicleMode" onchange="saveSettings()">
+          <option value="alternate">Bergantian Truk Bak, Box &amp; Bus</option>
+          <option value="truck_bak">Khusus Truk Bak Kayu</option>
+          <option value="truck">Khusus Truk Box Canter</option>
+          <option value="bus">Khusus Bus Basuri</option>
+        </select>
+      </div>
+      <div class="ctrl-row">
+        <span>Kecepatan Cuci</span>
+        <select id="selWashSpeed" onchange="saveSettings()">
+          <option value="normal">Normal (Realistis)</option>
+          <option value="fast">Cepat (Ramai Penonton)</option>
+          <option value="turbo">Super Ngebut</option>
+        </select>
+      </div>
+      <div class="ctrl-row">
+        <span>Aktifkan Trigger Penonton Masuk</span>
+        <input type="checkbox" id="chkJoinSlot" onchange="saveSettings()" />
+      </div>
+      <div class="ctrl-row">
+        <span>Suara Steam &amp; Klakson</span>
+        <input type="checkbox" id="chkSfx" onchange="saveSettings()" />
+      </div>
+      <div class="ctrl-row">
+        <span>Sembunyikan Tombol Roda Gigi</span>
+        <input type="checkbox" id="chkHideMenuBtn" onchange="saveSettings()" />
+      </div>
+      <div class="hint-txt" style="margin-bottom:4px;">Saat disembunyikan, cukup tap titik samar di pojok kiri bawah untuk membuka panel lagi.</div>
+
+      <div class="sec-label">🎁 Aturan Trigger Gift</div>
+      <div class="ctrl-row">
+        <span>Mode Trigger Gift</span>
+        <select id="selGiftTriggerMode" onchange="saveSettings()">
+          <option value="all">Semua Gift (Min. Koin + Aturan)</option>
+          <option value="rules">Hanya Gift di Daftar Aturan</option>
+        </select>
+      </div>
+      <div class="ctrl-row" id="rowGlobalMinCoins">
+        <span>Min. Koin (Mode Semua Gift)</span>
+        <input type="number" id="inpGiftMinCoins" min="1" max="99999" value="1" onchange="saveSettings()" />
+      </div>
+      <div class="ctrl-row">
+        <span>Gift Skip Penonton Masuk</span>
+        <input type="checkbox" id="chkGiftPreempt" onchange="saveSettings()" />
+      </div>
+      <div class="ctrl-row">
+        <span>Tunggu Komentar Gift (Detik)</span>
+        <input type="number" id="inpChatWaitSec" min="5" max="30" value="12" onchange="saveSettings()" />
+      </div>
+      <div class="hint-txt" style="margin-bottom:6px;">Aktifkan <b>Teks dari Chat</b> pada aturan Gift tertentu (misal <b>Donat</b>): setelah kirim Gift, penonton tinggal ketik komentar di chat untuk ditampilkan di bodi kendaraan!</div>
+      <div id="giftRulesList"></div>
+      <div class="btn-grid" style="margin-bottom:8px;">
+        <button class="act-btn cyan" type="button" onclick="addGiftRule()">➕ Tambah Aturan Gift</button>
+        <button class="act-btn" type="button" onclick="resetGiftRules()">↺ Reset Default</button>
+      </div>
+
+      <div class="ctrl-row">
+        <span>Reset Top 3 Sultan</span>
+        <button class="act-btn red" style="min-height:32px;padding:4px 10px;" type="button" onclick="resetLeaderboard()">Reset</button>
+      </div>
+
+      <div class="sec-label">🎨 Gaya Font Kata-Kata Bodi Kendaraan</div>
+      <div id="fontPreviewBox" class="font-preview-box">Nggak Papa Aku Kuat Kok.</div>
+      <div id="fontPickerGrid" class="font-picker-grid"></div>
+
+      <div class="sec-label">Daftar Kata-Kata Full Body Gift (1 baris = 1 kata-kata)</div>
+      <textarea id="quotesInput" placeholder="NGGAK PAPA AKU KUAT KOK."></textarea>
+      <div class="hint-txt">Tips: Pilih <b>🎲 Acak Cantik</b> agar setiap kendaraan Gift memakai gaya font cantik yang berbeda-beda!</div>
+      <button class="act-btn green full" style="margin-top:8px;" type="button" onclick="saveQuotesAndClose()">💾 Simpan Pengaturan</button>
+    </div>
+  </div>
+
+  <script src="js/games/cucisteam.js?v=1798780458972"></script>
+</body>
+</html>

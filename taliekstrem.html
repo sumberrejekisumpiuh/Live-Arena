@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <script src="js/web_access_guard.js?v=1798780458972"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Tali Ekstrem 3D — TikTok Live Interactive</title>
+  <script src="js/responsive_916_stage.js"></script>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js" defer></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060b16;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #ffffff;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .game-frame {
+      position: relative;
+      width: min(100vw, calc(100dvh * 9 / 16));
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background: #0c172a;
+      box-shadow: 0 0 42px rgba(0, 0, 0, 0.85);
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* TOP HUD — Faithful to high-tension vertical Tightrope stream look */
+    .top-hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      padding: 8px 10px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      pointer-events: none;
+    }
+
+    .trigger-marquee {
+      width: 100%;
+      background: linear-gradient(90deg, rgba(10, 14, 24, 0.86), rgba(22, 28, 45, 0.9), rgba(10, 14, 24, 0.86));
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      border-radius: 999px;
+      padding: 4px 10px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #fde047;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-header-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(8, 15, 30, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+      pointer-events: auto;
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b;
+    }
+
+    .conn-dot.online {
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+
+    .hud-icon-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(10, 18, 34, 0.78);
+      color: #ffffff;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.9);
+    }
+
+    .hud-btn.active {
+      background: rgba(56, 189, 248, 0.35);
+      border-color: #38bdf8;
+    }
+
+    .hud-btn.cam-reset-hidden {
+      display: none;
+    }
+
+    .level-title {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #ffffff;
+      line-height: 1.02;
+      text-shadow:
+        -2px -2px 0 #090d16,
+         2px -2px 0 #090d16,
+        -2px  2px 0 #090d16,
+         2px  2px 0 #090d16,
+         0px  4px 10px rgba(0, 0, 0, 0.75);
+      margin-top: -2px;
+    }
+
+    /* BALANCE METER BAR (Center-safe bar matching reference video) */
+    .balance-meter-wrap {
+      width: 78%;
+      max-width: 290px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .balance-bar {
+      position: relative;
+      width: 100%;
+      height: 15px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        #ef4444 0%,
+        #f97316 12%,
+        #facc15 19%,
+        #22c55e 24%,
+        #2dd4bf 50%,
+        #22c55e 76%,
+        #facc15 81%,
+        #f97316 88%,
+        #ef4444 100%
+      );
+      border: 2.2px solid #090d16;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65), inset 0 2px 3px rgba(255, 255, 255, 0.35);
+      overflow: visible;
+    }
+
+    .balance-safe-mark {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 2.5px;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 2px;
+      box-shadow: 0 0 5px rgba(34, 197, 94, 0.95);
+      pointer-events: none;
+    }
+
+    .balance-center-notch {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .balance-needle {
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      width: 12px;
+      height: 22px;
+      transform: translateX(-50%);
+      border-radius: 5px;
+      background: linear-gradient(180deg, #ffffff 0%, #67e8f9 100%);
+      border: 2px solid #090d16;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+      transition: background 0.1s ease;
+    }
+
+    .balance-needle.warn {
+      background: linear-gradient(180deg, #fef08a 0%, #f97316 100%);
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.95);
+    }
+
+    .balance-needle.danger {
+      background: linear-gradient(180deg, #fecaca 0%, #ef4444 100%);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 1);
+    }
+
+    .progress-strip-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #4ade80, #fde047);
+    }
+
+    .progress-pct {
+      font-size: 10px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 3px #000000;
+      min-width: 32px;
+      text-align: right;
+    }
+
+    /* ACTIVE STATUS BADGES (Wind / Weights / Steady / Tap Counter) */
+    .active-effects-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      max-width: 96%;
+    }
+
+    .effect-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #ffffff;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+      animation: chipPop 0.2s ease;
+    }
+
+    .effect-chip.wind {
+      background: rgba(14, 116, 144, 0.9);
+      border-color: #67e8f9;
+    }
+
+    .effect-chip.weight {
+      background: rgba(185, 28, 28, 0.9);
+      border-color: #fca5a5;
+    }
+
+    .effect-chip.steady {
+      background: rgba(21, 128, 61, 0.92);
+      border-color: #86efac;
+    }
+
+    .effect-chip.tap {
+      background: rgba(126, 34, 206, 0.86);
+      border-color: #e9d5ff;
+    }
+
+    .effect-chip.buddha {
+      background: linear-gradient(135deg, rgba(180, 83, 9, 0.95), rgba(234, 179, 8, 0.95));
+      border-color: #fef08a;
+      color: #fffbeb;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.75);
+    }
+
+    @keyframes chipPop {
+      0% { transform: scale(0.75); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* EVENT FEED TOAST */
+    .event-toast-stack {
+      position: absolute;
+      top: 132px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 90%;
+      pointer-events: none;
+    }
+
+    .event-toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(9, 13, 24, 0.88);
+      border: 1.5px solid #facc15;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      font-size: 11px;
+      font-weight: 900;
+      color: #ffffff;
+      animation: toastIn 0.22s ease;
+    }
+
+    .event-toast img {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    @keyframes toastIn {
+      0% { transform: translateY(-8px) scale(0.88); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    /* BOTTOM STATS & HOST CONTROLS (A / D / W / S) */
+    .bottom-hud {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 28;
+      padding: 0 10px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .stats-banner {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #ffffff;
+      text-shadow:
+        -1.5px -1.5px 0 #090d16,
+         1.5px -1.5px 0 #090d16,
+        -1.5px  1.5px 0 #090d16,
+         1.5px  1.5px 0 #090d16,
+         0px  3px 8px rgba(0, 0, 0, 0.8);
+    }
+
+    .stats-banner .falls-num {
+      color: #fca5a5;
+    }
+
+    .stats-banner .saves-num {
+      color: #86efac;
+    }
+
+    /* QUICK TEST BAR (Collapsible for host testing) */
+    .quick-test-bar {
+      width: 100%;
+      display: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(8, 14, 28, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      pointer-events: auto;
+    }
+
+    .quick-test-bar.open {
+      display: flex;
+    }
+
+    .qtest-btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(30, 41, 59, 0.92);
+      color: #ffffff;
+      border-radius: 9px;
+      padding: 5px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .qtest-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* HOST TOUCH CONTROLS: A / D (Left cluster) & W / S (Right cluster) */
+    .host-controls-bar {
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .host-controls-bar.hidden {
+      display: none;
+    }
+
+    .ctrl-cluster {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      pointer-events: auto;
+    }
+
+    .ctrl-cluster.vertical {
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ctrl-key {
+      position: relative;
+      width: 66px;
+      height: 58px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.82) 0%, rgba(7, 11, 22, 0.9) 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.06s ease, background 0.08s ease, border-color 0.08s ease;
+    }
+
+    .ctrl-key.compact {
+      width: 72px;
+      height: 46px;
+    }
+
+    .ctrl-key .key-letter {
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .ctrl-key .key-sub {
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: #bae6fd;
+      text-transform: uppercase;
+    }
+
+    .ctrl-key.btn-a {
+      border-color: rgba(56, 189, 248, 0.7);
+    }
+
+    .ctrl-key.btn-d {
+      border-color: rgba(56, 189, 248, 0.7);
+    }
+
+    .ctrl-key.btn-w {
+      border-color: rgba(74, 222, 128, 0.78);
+    }
+
+    .ctrl-key.btn-w .key-sub {
+      color: #bbf7d0;
+    }
+
+    .ctrl-key.btn-s {
+      border-color: rgba(248, 113, 113, 0.78);
+    }
+
+    .ctrl-key.btn-s .key-sub {
+      color: #fecaca;
+    }
+
+    .ctrl-key.pressed {
+      transform: scale(0.92) translateY(2px);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.75) 0%, rgba(14, 116, 144, 0.9) 100%);
+      border-color: #ffffff;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.85);
+    }
+
+    .ctrl-key.btn-w.pressed {
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.82) 0%, rgba(21, 128, 61, 0.95) 100%);
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.9);
+    }
+
+    .ctrl-key.btn-s.pressed {
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.82) 0%, rgba(185, 28, 28, 0.95) 100%);
+      box-shadow: 0 0 18px rgba(248, 113, 113, 0.9);
+    }
+
+    /* CENTER OVERLAY BANNERS (Level Clear / Fall Fade) */
+    .center-banner {
+      position: absolute;
+      inset: 0;
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .center-banner.show {
+      opacity: 1;
+    }
+
+    .banner-card {
+      padding: 12px 22px;
+      border-radius: 20px;
+      background: rgba(9, 13, 24, 0.9);
+      border: 2px solid #facc15;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+      text-align: center;
+    }
+
+    .banner-title {
+      font-size: 22px;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .banner-sub {
+      font-size: 12px;
+      font-weight: 800;
+      color: #e2e8f0;
+      margin-top: 3px;
+    }
+
+    /* SETTINGS & GIFT TRIGGER MODAL */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 8, 18, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-height: 92%;
+      background: #0f172a;
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: linear-gradient(90deg, #1e293b, #0f172a);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .modal-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(239, 68, 68, 0.22);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .sec-card {
+      background: #162036;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 13px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .sec-title {
+      font-size: 11px;
+      font-weight: 900;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .form-input, .form-select {
+      background: #0b1222;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      color: #ffffff;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .form-input.grow, .form-select.grow {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .trigger-rule-card {
+      background: #0d1527;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rule-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .rule-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .rule-gift-icon {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .rule-test-btn {
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      background: rgba(250, 204, 21, 0.18);
+      color: #fde047;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 10px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .rule-fields {
+      display: grid;
+      grid-template-columns: 1fr 78px;
+      gap: 6px;
+    }
+
+    .gift-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      max-height: 145px;
+      overflow-y: auto;
+      padding: 6px;
+      border-radius: 9px;
+      background: #070d1a;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .gift-opt {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 2px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #131f38;
+      color: #f8fafc;
+      font-size: 8.5px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .gift-opt.selected {
+      border-color: #fde047;
+      background: rgba(250, 204, 21, 0.22);
+    }
+
+    .gift-opt img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 8px;
+      padding: 9px 12px;
+      background: #0b1222;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-primary {
+      flex: 1;
+      height: 38px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #06b6d4, #22c55e);
+      color: #04101c;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-frame">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- TOP HUD -->
+    <div class="top-hud">
+      <div class="trigger-marquee" id="triggerBanner">
+        🌹 MAWAR / 100 TAP = BURUNG • 🫰 FINGER = BEBAN KIRI • ☕ KOPI = BEBAN KANAN • 🍩 DONAT = TOPAN
+      </div>
+
+      <div class="hud-header-row">
+        <div class="conn-pill" id="connPill">
+          <span class="conn-dot" id="connDot"></span>
+          <span id="connLabel">OFFLINE / TEST</span>
+        </div>
+
+        <div class="hud-icon-group">
+          <button class="hud-btn cam-reset-hidden" id="btnResetCam" title="Reset Sudut Kamera">🎥</button>
+          <button class="hud-btn" id="btnThemeToggle" title="Ganti Tema: Lava Neraka→Surga / Bukit Batu">🔥</button>
+          <button class="hud-btn" id="btnSound" title="Suara SFX">🔊</button>
+          <button class="hud-btn" id="btnQuickTest" title="Tes Trigger Cepat">🧪</button>
+          <button class="hud-btn" id="btnSettings" title="Pengaturan & Trigger Gift">⚙️</button>
+        </div>
+      </div>
+
+      <div class="level-title" id="levelTitle">LEVEL 1/50</div>
+
+      <div class="balance-meter-wrap">
+        <div class="balance-bar" id="balanceBar">
+          <div class="balance-safe-mark" id="balanceSafeLeft" style="left:19.7%;"></div>
+          <div class="balance-safe-mark" id="balanceSafeRight" style="left:80.3%;"></div>
+          <div class="balance-center-notch"></div>
+          <div class="balance-needle" id="balanceNeedle"></div>
+        </div>
+        <div class="progress-strip-row">
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-pct" id="progressPct">0%</div>
+        </div>
+      </div>
+
+      <div class="active-effects-row" id="activeEffectsRow"></div>
+    </div>
+
+    <!-- LIVE VIEWER TRIGGER TOASTS -->
+    <div class="event-toast-stack" id="toastStack"></div>
+
+    <!-- CENTER OVERLAY BANNER -->
+    <div class="center-banner" id="centerBanner">
+      <div class="banner-card">
+        <div class="banner-title" id="bannerTitle">LEVEL SELESAI!</div>
+        <div class="banner-sub" id="bannerSub">Lanjut ke Level 2...</div>
+      </div>
+    </div>
+
+    <!-- BOTTOM HUD & HOST CONTROLS -->
+    <div class="bottom-hud">
+      <div class="stats-banner" id="statsBanner">
+        FALLS <span class="falls-num" id="fallsCount">0</span> &nbsp; SAVES <span class="saves-num" id="savesCount">0</span>
+      </div>
+
+      <!-- QUICK TEST PANEL -->
+      <div class="quick-test-bar" id="quickTestBar">
+        <button class="qtest-btn" data-test="bird">🦅 Burung</button>
+        <button class="qtest-btn" data-test="tornado">🌪️ Topan</button>
+        <button class="qtest-btn" data-test="weight_left">🏋️ Beban Kiri</button>
+        <button class="qtest-btn" data-test="weight_right">🏋️ Beban Kanan</button>
+        <button class="qtest-btn" data-test="ball">💣 Bola Besi</button>
+        <button class="qtest-btn" data-test="buddha_palm" style="border-color:rgba(250,204,21,0.75);color:#fef08a;">🖐️ Tapak Buddha</button>
+        <button class="qtest-btn" data-test="steady">🛡️ Steady</button>
+        <button class="qtest-btn" data-test="save">💾 +1 Save</button>
+      </div>
+
+      <!-- HOST CONTROLS: A (Left), D (Right), W (Forward), S (Stop) -->
+      <div class="host-controls-bar" id="hostControlsBar">
+        <div class="ctrl-cluster">
+          <button class="ctrl-key btn-a" id="btnCtrlA" data-key="a">
+            <span class="key-letter">A</span>
+            <span class="key-sub">⬅️ KIRI</span>
+          </button>
+          <button class="ctrl-key btn-d" id="btnCtrlD" data-key="d">
+            <span class="key-letter">D</span>
+            <span class="key-sub">KANAN ➡️</span>
+          </button>
+        </div>
+
+        <div class="ctrl-cluster vertical">
+          <button class="ctrl-key compact btn-w" id="btnCtrlW" data-key="w">
+            <span class="key-letter">W</span>
+            <span class="key-sub">⬆️ MAJU</span>
+          </button>
+          <button class="ctrl-key compact btn-s" id="btnCtrlS" data-key="s">
+            <span class="key-letter">S</span>
+            <span class="key-sub">⏹️ STOP</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS & GIFT TRIGGER MODAL -->
+    <div class="modal-backdrop" id="settingsModal">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <div class="modal-title">⚙️ Pengaturan Tali Ekstrem 3D</div>
+          <button class="modal-close" id="btnCloseSettings">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Gameplay & Host Controls -->
+          <div class="sec-card">
+            <div class="sec-title">🎮 Kontrol Host & Level</div>
+            <div class="form-row">
+              <span>Level Aktif (1 - 50)</span>
+              <input type="number" min="1" max="50" id="cfgLevelInput" class="form-input" style="width:74px;text-align:center;" />
+            </div>
+            <div class="form-row">
+              <span>Tema Background Arena</span>
+              <select id="cfgArenaTheme" class="form-select">
+                <option value="lava">🔥 Neraka Menuju Surga (Lava)</option>
+                <option value="cliff">🏔️ Bukit Batu / Tebing</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <span>Tingkat Kesulitan</span>
+              <select id="cfgDifficulty" class="form-select">
+                <option value="easy">Santai (Pemula)</option>
+                <option value="normal">Normal (Seru)</option>
+                <option value="hard">Ekstrem (Pro)</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <span>⚖️ Kekuatan Keseimbangan (<span id="lblBalanceStrength">80% • Kuat</span>)</span>
+              <input type="range" id="cfgBalanceStrength" min="20" max="100" step="5" style="width:120px;" />
+            </div>
+            <div class="form-row">
+              <span>Sensitivitas A / D (<span id="lblSens">1.0x</span>)</span>
+              <input type="range" id="cfgSens" min="0.6" max="1.8" step="0.1" style="width:120px;" />
+            </div>
+            <div class="form-row">
+              <span>Tampilkan Tombol A/W/S/D di Layar</span>
+              <input type="checkbox" id="cfgShowControls" />
+            </div>
+            <div class="form-row">
+              <span>Chat Penonton ("KIRI" / "KANAN" / "BURUNG")</span>
+              <input type="checkbox" id="cfgChatTriggers" />
+            </div>
+            <div class="form-row">
+              <span>Tap-Tap Like = Serangan Burung (0=Mati)</span>
+              <input type="number" min="0" max="5000" step="25" id="cfgTapThreshold" class="form-input" style="width:80px;text-align:center;" />
+            </div>
+            <div class="form-row">
+              <span>Teks Banner Atas</span>
+              <input type="text" id="cfgBannerText" class="form-input grow" />
+            </div>
+          </div>
+
+          <!-- Interactive Gift Trigger Rules -->
+          <div class="sec-card">
+            <div class="sec-title">🎁 Aturan Trigger Gift Interaktif</div>
+            <div id="rulesContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btnResetProgress">Reset Level</button>
+          <button class="btn-primary" id="btnSaveSettings">💾 SIMPAN & TERAPKAN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/games/taliekstrem.js?v=1798780458972"></script>
+</body>
+</html>

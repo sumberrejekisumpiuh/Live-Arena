@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <script src="js/web_access_guard.js?v=1798780458972"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Royale Battle - TikTok Live Overlay</title>
+  <script src="js/responsive_916_stage.js"></script>
+  <style>
+    /* ========================================================
+       RESET & FONTS
+       ======================================================== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      background: #090b11;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #f1f5f9;
+      user-select: none;
+    }
+
+    /* ========================================================
+       TIKTOK PORTRAIT FRAME (9:16)
+       ======================================================== */
+    .game-frame {
+      position: relative;
+      width: min(100vw, calc(100dvh * 9 / 16));
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at top, #111827 0%, #07090e 100%);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ========================================================
+       TOP STREAM SCOREBOARD
+       ======================================================== */
+    .scoreboard {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid rgba(239, 68, 68, 0.35);
+      padding: 6px 10px;
+      border-radius: 18px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .team-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .team-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .team-avatar.red {
+      background: linear-gradient(135deg, #ef4444, #991b1b);
+      border: 1px solid #fca5a5;
+    }
+
+    .team-avatar.blue {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      border: 1px solid #93c5fd;
+    }
+
+    .team-info {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+    }
+
+    .team-info.right {
+      text-align: right;
+    }
+
+    .team-title {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .team-title.red { color: #f87171; }
+    .team-title.blue { color: #60a5fa; }
+
+    .team-stat {
+      font-size: 8px;
+      color: #cbd5e1;
+      font-family: monospace;
+    }
+
+    .center-timer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .score-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #020617;
+      padding: 3px 12px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .score-val {
+      font-family: monospace;
+      font-size: 16px;
+      font-weight: 900;
+    }
+    .score-val.red { color: #ef4444; }
+    .score-val.blue { color: #3b82f6; }
+    .score-divider {
+      font-size: 8px;
+      color: #64748b;
+      font-weight: 900;
+    }
+
+    .timer-badge {
+      margin-top: 2px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde047;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 9px;
+      font-weight: 900;
+      font-family: monospace;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* ========================================================
+       RUNNING COMMANDS MARQUEE
+       ======================================================== */
+    .marquee-container {
+      position: absolute;
+      top: 64px;
+      left: 8px;
+      right: 8px;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 30px;
+      padding: 4px 0;
+      overflow: hidden;
+      backdrop-filter: blur(4px);
+    }
+
+    .marquee-text {
+      display: inline-block;
+      white-space: nowrap;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding-left: 100%;
+      animation: marqueeRun 16s linear infinite;
+    }
+
+    @keyframes marqueeRun {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* ========================================================
+       ARENA CANVAS STAGE
+       ======================================================== */
+    .arena-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #0f172a url('img/battlearena.jpg') center center / cover no-repeat;
+    }
+
+    .arena-container.cam-bg {
+      background: transparent !important;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 2; /* In front of camera, so characters walk over the camera */
+      pointer-events: none; /* Let clicks pass through to drag the camera beneath it */
+    }
+
+    /* =========================
+    CAMERA SYSTEM
+    ========================= */
+    .camera-wrapper {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      overflow: hidden;
+      z-index: 1; /* Behind the characters on the canvas, but in front of background video/photo */
+      pointer-events: auto;
+      border: 3px solid #38bdf8;
+      background: #000;
+      box-shadow: 0 0 15px #38bdf8, 0 0 35px rgba(56, 189, 248, 0.5);
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .camera-wrapper.hidden {
+      display: none !important;
+    }
+
+    /* Fullscreen background camera */
+    .camera-wrapper.fullscreen-camera {
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 0 !important;
+      top: 0 !important;
+      left: 0 !important;
+      transform: none !important;
+      border: none !important;
+      box-shadow: none !important;
+      z-index: 0 !important; /* Behind the canvas */
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .camera-wrapper video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* ========================================================
+       EMBEDDED SIDE DECKS (Left & Right inside Canvas area)
+       ======================================================== */
+    .side-deck {
+      position: absolute;
+      top: 96px;
+      bottom: 52px;
+      width: 56px;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 6px 3px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.7);
+    }
+
+    .side-deck.left {
+      left: 6px;
+      border: 1.5px solid rgba(59, 130, 246, 0.6);
+    }
+
+    .side-deck.right {
+      right: 6px;
+      border: 1.5px solid rgba(239, 68, 68, 0.6);
+    }
+
+    .deck-header {
+      text-align: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      padding-bottom: 4px;
+      margin-bottom: 4px;
+    }
+
+    .deck-min-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      padding: 0;
+      transition: all 0.15s ease;
+    }
+
+    .deck-min-btn:hover {
+      background: rgba(239, 68, 68, 0.4);
+      border-color: #ef4444;
+    }
+
+    .side-deck.deck-minimized {
+      width: 32px !important;
+      bottom: auto;
+      max-height: 52px;
+      padding: 4px 2px;
+      overflow: hidden;
+    }
+
+    .side-deck.deck-minimized .deck-scroll,
+    .side-deck.deck-minimized .deck-footer-btn,
+    .side-deck.deck-minimized .deck-header span:not(.deck-min-btn),
+    .side-deck.deck-minimized .deck-header div span:not(.deck-min-btn) {
+      display: none !important;
+    }
+
+    .side-deck.deck-minimized .deck-header {
+      border-bottom: none;
+      padding-bottom: 0;
+      margin-bottom: 0;
+    }
+
+    .side-deck span {
+      font-size: 9px;
+      font-weight: 900;
+      display: block;
+      line-height: 1.1;
+    }
+
+    .deck-header .lbl-blue { color: #38bdf8; }
+    .deck-header .lbl-red { color: #f87171; }
+
+    .deck-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 1px;
+      scrollbar-width: none; /* Firefox */
+      -ms-overflow-style: none; /* IE and Edge */
+    }
+
+    /* Hide standard scrollbars */
+    .deck-scroll::-webkit-scrollbar {
+      display: none; /* Chrome, Safari and Opera */
+      width: 0px;
+    }
+
+    .deck-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(2, 6, 23, 0.85);
+      border-radius: 9px;
+      padding: 4px 3px;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition: transform 0.2s, background-color 0.2s, border-color 0.2s;
+    }
+
+    .deck-item:hover {
+      background: rgba(59, 130, 246, 0.3);
+      border-color: #60a5fa;
+      transform: scale(1.08);
+    }
+
+    .side-deck.right .deck-item:hover {
+      background: rgba(239, 68, 68, 0.3);
+      border-color: #f87171;
+    }
+
+    .deck-img {
+      width: 32px;
+      height: 32px;
+      object-fit: cover;
+      object-position: center 20%;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+    }
+
+    .deck-emoji {
+      font-size: 20px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+    }
+
+    .deck-cost {
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1;
+      color: #fbbf24;
+      margin-top: 3px;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.8));
+    }
+
+    .deck-footer-btn {
+      margin-top: 4px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #cbd5e1;
+      border-radius: 6px;
+      font-size: 8px;
+      font-weight: 800;
+      padding: 3px 0;
+      text-align: center;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .deck-footer-btn:hover {
+      background: #334155;
+      color: #fff;
+    }
+
+    /* ========================================================
+       FLOATING REACTION ALERTS (MODERN GLASSMORPHIC BANNER)
+       ======================================================== */
+    .alert-container {
+      position: absolute;
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 320px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .live-alert {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+      animation: alertSlideIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .live-alert.red {
+      border-left: 4px solid #ef4444;
+      background: linear-gradient(100deg, rgba(30, 10, 15, 0.92) 0%, rgba(15, 23, 42, 0.88) 100%);
+      box-shadow: 0 8px 25px rgba(239, 68, 68, 0.35);
+    }
+
+    .live-alert.blue {
+      border-left: 4px solid #38bdf8;
+      background: linear-gradient(100deg, rgba(10, 20, 40, 0.92) 0%, rgba(15, 23, 42, 0.88) 100%);
+      box-shadow: 0 8px 25px rgba(56, 189, 248, 0.35);
+    }
+
+    @keyframes alertSlideIn {
+      0% { opacity: 0; transform: translateY(-15px) scale(0.9); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .alert-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .alert-avatar-wrap {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .alert-avatar-img {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .live-alert.red .alert-avatar-img {
+      border-color: #f87171;
+    }
+
+    .live-alert.blue .alert-avatar-img {
+      border-color: #38bdf8;
+    }
+
+    .alert-avatar-fallback {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #334155 0%, #0f172a 100%);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      color: #38bdf8;
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .alert-avatar-badge {
+      position: absolute;
+      bottom: -3px;
+      right: -3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .alert-info {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .alert-user-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .alert-user {
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100px;
+      letter-spacing: 0.2px;
+    }
+
+    .team-tag {
+      font-size: 7px;
+      font-weight: 900;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .team-tag.red {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .team-tag.blue {
+      background: rgba(56, 189, 248, 0.2);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .alert-sub {
+      font-size: 9px;
+      color: #fbbf24;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 130px;
+    }
+
+    .alert-badge {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      color: #000;
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.4);
+      white-space: nowrap;
+      animation: alertPulse 1.2s infinite;
+    }
+
+    @keyframes alertPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    /* ========================================================
+       ON-SCREEN JOIN BANNER NOTIFICATIONS
+       ======================================================== */
+    .join-overlay {
+      position: absolute;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      width: 80%;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .join-banner {
+      background: rgba(0, 0, 0, 0.88);
+      border: 1px solid #fbbf24;
+      border-radius: 20px;
+      padding: 3px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      animation: joinBannerPulse 2.5s infinite ease-in-out;
+    }
+
+    @keyframes joinBannerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .join-banner span {
+      font-size: 8.5px;
+      font-weight: 900;
+      color: #fbbf24;
+      letter-spacing: 0.3px;
+      font-family: monospace;
+    }
+
+    /* ========================================================
+       CONTROL BUTTONS PANEL & STATUS DOT
+       ======================================================== */
+    .bottom-bar {
+      position: absolute;
+      bottom: max(6px, env(safe-area-inset-bottom, 6px));
+      left: 6px;
+      right: 6px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 4px 6px;
+    }
+
+    .con-status {
+      background: rgba(2, 6, 23, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 4px 8px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 8.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ef4444;
+      flex-shrink: 0;
+    }
+
+    .status-dot.connected {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .control-btn {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 9.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background-color 0.2s, border-color 0.2s;
+      white-space: nowrap;
+    }
+
+    /* Responsive Mobile Screen Optimizations */
+    @media (max-height: 800px), (max-width: 480px) {
+      .scoreboard {
+        top: 4px;
+        left: 4px;
+        right: 4px;
+        padding: 4px 6px;
+        border-radius: 14px;
+      }
+      .score-box { padding: 2px 8px; gap: 6px; }
+      .score-val { font-size: 14px; }
+      .team-avatar { width: 24px; height: 24px; font-size: 12px; }
+      .team-title { font-size: 8px; }
+
+      .marquee-container {
+        top: 52px;
+        left: 4px;
+        right: 4px;
+        padding: 2.5px 0;
+      }
+      .marquee-text { font-size: 9.5px; }
+
+      .join-overlay { top: 68px; }
+      .camera-wrapper { top: 50%; width: 80px; height: 80px; }
+
+      .side-deck {
+        top: 76px;
+        bottom: 42px;
+        width: 48px;
+        padding: 4px 2px;
+        border-radius: 12px;
+      }
+      .side-deck.left { left: 4px; }
+      .side-deck.right { right: 4px; }
+      .deck-header span { font-size: 8.5px; }
+      .deck-emoji { font-size: 17px; }
+      .deck-cost { font-size: 11px; }
+      .deck-footer-btn { font-size: 7.5px; padding: 2.5px 0; }
+
+      .alert-container {
+        bottom: 42px;
+        width: 88%;
+      }
+
+      .bottom-bar {
+        bottom: max(4px, env(safe-area-inset-bottom, 4px));
+        left: 4px;
+        right: 4px;
+        padding: 3px 5px;
+        border-radius: 10px;
+      }
+      .con-status { padding: 3px 6px; font-size: 8px; }
+      .control-btn { padding: 4px 8px; font-size: 8.5px; border-radius: 8px; }
+    }
+
+    .control-btn:hover {
+      background: #1e293b;
+      border-color: #3b82f6;
+    }
+
+    .control-btn.active {
+      background: #ef4444;
+      border-color: #f87171;
+    }
+
+    /* ========================================================
+       MODAL POPUPS & SIDE PANELS (RESPONSIVE & FULLSCREEN ON MOBILE)
+       ======================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 9990;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+
+    #victoryModal.modal-backdrop {
+      z-index: 10020;
+    }
+
+    .modal-box {
+      background: #111827;
+      border: 1.5px solid rgba(239, 68, 68, 0.4);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 380px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    /* CONFIG MODAL (ATURAN & DEK ARENA) - SAME WIDTH AS BATTLE ARENA ON BOTH DESKTOP & MOBILE */
+    #configModal.modal-backdrop {
+      z-index: 10010;
+      padding: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      width: 100%;
+      height: 100%;
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #configModal .modal-box {
+      background: #0b1120;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      border-top: none;
+      border-bottom: none;
+      border-radius: 0;
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      max-height: 100%;
+      padding: 0;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 14px 18px;
+      background: #0f172a;
+      flex-shrink: 0;
+      width: 100%;
+    }
+
+    .modal-header-inner,
+    .modal-footer-inner,
+    .modal-content-container {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-content-container {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    #deckCardsConfigList {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.2px;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 800;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .modal-close:hover {
+      background: #ef4444;
+      color: #fff;
+      transform: scale(1.05);
+    }
+
+    .modal-body {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px 18px 20px 18px;
+    }
+
+    .modal-section-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 8px;
+      margin-bottom: 2px;
+    }
+
+    .modal-section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fbbf24;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+      letter-spacing: 0.2px;
+    }
+
+    .form-select, .form-input {
+      background: #060913;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      min-height: 38px;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .form-select:focus, .form-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      background: #0f172a;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+      transition: filter 0.2s, transform 0.1s;
+    }
+
+    .modal-btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .modal-btn:active {
+      transform: translateY(0);
+    }
+
+    /* ========================================================
+       VICTORY CELEBRATION BOX
+       ======================================================== */
+    .victory-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .trophy-badge {
+      font-size: 40px;
+      animation: bounceTrophy 1.5s infinite ease-in-out;
+    }
+
+    @keyframes bounceTrophy {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .victory-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 0 10px rgba(253, 224, 71, 0.5);
+    }
+
+    .victory-score {
+      background: #020617;
+      padding: 10px 24px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .score-crown {
+      font-size: 24px;
+      font-family: monospace;
+      font-weight: 950;
+    }
+    .score-crown.red { color: #f87171; }
+    .score-crown.blue { color: #60a5fa; }
+
+    /* ========================================================
+       DEBUG PANEL (Collapsible for streamer config)
+       ======================================================== */
+    .debug-drawer {
+      position: absolute;
+      right: 12px;
+      bottom: 52px;
+      width: 175px;
+      z-index: 150;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 68%;
+      overflow-y: auto;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.9), 0 0 15px rgba(56, 189, 248, 0.15);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      animation: drawerFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes drawerFadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .debug-drawer.active {
+      display: flex;
+    }
+
+    .debug-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      padding-bottom: 5px;
+      margin-bottom: 4px;
+      position: sticky;
+      top: -10px;
+      background: rgba(15, 23, 42, 0.98);
+      z-index: 10;
+      margin-top: -4px;
+      padding-top: 2px;
+    }
+
+    .debug-drawer-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .debug-drawer-close {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      padding: 0;
+      transition: all 0.15s ease;
+    }
+
+    .debug-drawer-close:hover,
+    .debug-drawer-close:active {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: #ffffff;
+      transform: scale(1.1);
+    }
+
+    .debug-title {
+      font-size: 9px;
+      font-weight: 900;
+      color: #94a3b8;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 4px;
+      margin-bottom: 2px;
+      text-align: center;
+    }
+
+    .debug-btn {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      padding: 5px;
+      border-radius: 8px;
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .debug-btn:hover {
+      background: #334155;
+    }
+
+    /* --- MOBILE RESPONSIVE OVERRIDES --- */
+    @media (max-width: 440px) {
+      .modal-body {
+        padding: 12px 14px 18px 14px !important;
+        gap: 12px !important;
+      }
+      .modal-section-card {
+        padding: 11px !important;
+        gap: 8px !important;
+        border-radius: 12px !important;
+      }
+      /* Auto stack 2-column grids into 1 column on narrow screens to prevent overlap/overflow */
+      div[style*="grid-template-columns: 1fr 1fr"],
+      div[style*="grid-template-columns: 1fr  1fr"] {
+        grid-template-columns: 1fr !important;
+        gap: 8px !important;
+      }
+      /* Tighten custom sprite controls padding and preview block */
+      #sectionCustomSprites div[style*="padding: 10px"] {
+        padding: 8px !important;
+      }
+      /* Adjust custom deck listing cards for ultra small mobile devices */
+      #deckCardsConfigList > div {
+        padding: 10px 12px !important;
+        border-radius: 10px !important;
+      }
+      /* Ensure action buttons inside cards stack gracefully if needed */
+      #sectionCustomSprites div[style*="display: flex; gap: 6px; align-items: center"] {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+      }
+      #sectionCustomSprites button.modal-btn {
+        flex: 1 1 calc(50% - 3px) !important;
+        min-width: 80px !important;
+        text-align: center !important;
+        justify-content: center !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-frame" id="mainFrame">
+
+  <!-- Scoreboard Overlay -->
+  <div class="scoreboard">
+    <div class="team-badge">
+      <div class="team-avatar red">🔴</div>
+      <div class="team-info">
+        <span class="team-title red">TIM MERAH</span>
+        <span class="team-stat" id="redLikesTxt">0 likes</span>
+      </div>
+    </div>
+
+    <div class="center-timer">
+      <div class="score-box">
+        <span class="score-val red" id="redCrownsTxt">0</span>
+        <span class="score-divider">VS</span>
+        <span class="score-val blue" id="blueCrownsTxt">0</span>
+      </div>
+      <div class="timer-badge">
+        <span>⏱️</span>
+        <span id="timerTxt">10:00</span>
+      </div>
+    </div>
+
+    <div class="team-badge">
+      <div class="team-info right">
+        <span class="team-title blue">TIM BIRU</span>
+        <span class="team-stat" id="blueLikesTxt">0 likes</span>
+      </div>
+      <div class="team-avatar blue">🔵</div>
+    </div>
+  </div>
+
+  <!-- Instruction Marquee -->
+  <div class="marquee-container">
+    <div class="marquee-text" id="marqueeText">
+      ❤️ TAP TAP = SPAWN GOBLIN • CHAT "MERAH"/"BIRU" = JOIN TEAM • GIFT = SPAWN KARTU PASUKAN x5!
+    </div>
+  </div>
+
+  <!-- Floating Live Alert Banner Container -->
+  <div class="alert-container" id="alertBox"></div>
+
+  <!-- Join Instruction Overlay Banner -->
+  <div class="join-overlay" id="joinOverlay">
+    <div class="join-banner">
+      <span id="joinBannerTxt">Ketik &quot;Merah&quot; / &quot;Biru&quot; di Chat untuk Join!</span>
+    </div>
+  </div>
+
+  <!-- EMBEDDED LEFT MICRO DECK (Tim Biru 🔵) -->
+  <div class="side-deck left" id="leftSideDeck">
+    <div class="deck-header">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="lbl-blue">BIRU</span>
+        <button class="deck-min-btn" onclick="toggleSideDeck('left')" title="Minimize / Hide Deck">−</button>
+      </div>
+      <span id="blueCardCount" style="display: block; font-size: 8px; color: #94a3b8;">11k</span>
+    </div>
+    <div class="deck-scroll" id="blueDeckScroll"></div>
+    <button class="deck-footer-btn" onclick="openConfigModal('deck')">Dek</button>
+  </div>
+
+  <!-- EMBEDDED RIGHT MICRO DECK (Tim Merah 🔴) -->
+  <div class="side-deck right" id="rightSideDeck">
+    <div class="deck-header">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="lbl-red">MERAH</span>
+        <button class="deck-min-btn" onclick="toggleSideDeck('right')" title="Minimize / Hide Deck">−</button>
+      </div>
+      <span id="redCardCount" style="display: block; font-size: 8px; color: #94a3b8;">11k</span>
+    </div>
+    <div class="deck-scroll" id="redDeckScroll"></div>
+    <button class="deck-footer-btn" onclick="openConfigModal('deck')">Dek</button>
+  </div>
+
+  <!-- Arena Stage -->
+  <div class="arena-container" id="arenaContainer">
+    <canvas id="bgCanvas" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;"></canvas>
+    <img id="bgImage" src="img/battlearena.jpg" alt="Background Foto" onerror="this.style.display='none';" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; object-fit: cover; object-position: center center; display: block;">
+    <video id="bgVideo" muted loop autoplay playsinline style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; object-fit: cover; object-position: center center; display: none;"></video>
+    <div class="camera-wrapper hidden" id="cameraWrapper">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <input type="file" id="videoPicker" accept="video/*" style="display:none">
+  <input type="file" id="imgPicker" accept="image/*" style="display:none">
+
+  <!-- Bottom Control Overlay Bar -->
+  <div class="bottom-bar">
+    <div class="con-status" onclick="openDiagnostic()">
+      <div class="status-dot" id="conDot"></div>
+      <span id="conTxt">Standby</span>
+    </div>
+
+    <div class="btn-group">
+      <button class="control-btn" onclick="toggleFullscreen()">📺 Fullscreen</button>
+      <button class="control-btn" id="btnTogglePanel" onclick="toggleDebug(event)">⚙️ Panel</button>
+      <button class="control-btn" onclick="openConfigModal('deck')">Aturan</button>
+    </div>
+  </div>
+
+  <!-- Streamer Debug Drawer -->
+  <div class="debug-drawer" id="debugDrawer">
+    <div class="debug-drawer-header">
+      <div class="debug-drawer-title">
+        <span>⚙️</span>
+        <span>Panel Host</span>
+      </div>
+      <button class="debug-drawer-close" onclick="closeDebug(event)" title="Tutup Panel">✕</button>
+    </div>
+    <div class="debug-title">Simulasi Bot</div>
+    <button class="debug-btn" onclick="simulateTapTap()">👍 Tap-Tap Like</button>
+    <button class="debug-btn" onclick="toggleAutoLike()">⚡ Auto Like</button>
+    <button class="debug-btn" onclick="simulateFollow()">👤 Follow Host</button>
+    <button class="debug-btn" onclick="simulateShare()">📢 Share Live</button>
+    <button class="debug-btn" onclick="simulateCopyLink()">🔗 Salin Tautan</button>
+    <button class="debug-btn" onclick="simulateJoin('red')">🔴 Join Merah</button>
+    <button class="debug-btn" onclick="simulateJoin('blue')">🔵 Join Biru</button>
+    <button class="debug-btn" onclick="simulateGift()">🎁 Kirim Gift</button>
+    <button class="debug-btn" onclick="resetMatch()">🔄 Reset Match</button>
+
+    <div class="debug-title" style="margin-top: 15px; font-size: 11px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 10px;">Pengaturan Kamera & Media</div>
+    <button class="debug-btn" onclick="toggleCamera()">📷 Kamera On/Off</button>
+    <button class="debug-btn" onclick="switchCamera()">🔄 Switch Cam</button>
+    <button class="debug-btn" onclick="toggleFullCamera()">📺 Full Cam On/Off</button>
+    
+    <div style="margin: 8px 0; padding: 6px; background: rgba(0,0,0,0.3); border-radius: 4px; color: #fff; font-family: Arial, sans-serif; font-size: 11px; text-align: left;">
+      <label for="camSizeSlider" style="display: block; margin-bottom: 4px; font-weight: bold; color: #38bdf8;">Ukuran Kamera Lingkaran:</label>
+      <input type="range" id="camSizeSlider" min="70" max="250" value="110" style="width: 100%; cursor: pointer; accent-color: #38bdf8;">
+    </div>
+
+    <button class="debug-btn" onclick="selectBackgroundVideo()">🎬 Video BG</button>
+    <button class="debug-btn" onclick="removeBackgroundVideo()">❌ Hapus Video</button>
+    <button class="debug-btn" onclick="selectBackgroundImg()">🖼️ Foto BG</button>
+    <button class="debug-btn" onclick="removeBackgroundImg()">❌ Hapus Foto</button>
+
+    <div class="debug-title" style="margin-top: 15px; font-size: 11px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 10px;">Pengaturan Tampilan</div>
+    <button class="debug-btn" onclick="toggleRunningTextBtn()" id="btnToggleRunningText">Hide Running Text</button>
+    <button class="debug-btn" onclick="toggleAlertsBtn()" id="btnToggleAlerts">Hide Alerts</button>
+    <button class="debug-btn" onclick="toggleJoinBannerBtn()" id="btnToggleJoinBanner">Hide Join Banner</button>
+    <button class="debug-btn" onclick="toggleSideDecksBtn()" id="btnToggleSideDecks">Hide Side Decks</button>
+
+    <div class="debug-title" style="margin-top: 15px; font-size: 11px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 10px;">Pengaturan Audio (Mute)</div>
+    <button class="debug-btn" onclick="toggleMuteAttack()" id="btnMuteAttack">Mute Suara Attack: OFF</button>
+    <button class="debug-btn" onclick="toggleMuteTTS()" id="btnMuteTTS">Mute Suara TTS: OFF</button>
+
+    <div style="margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 10px;">
+      <button class="debug-btn" id="btnSaveRoyalePanelSettings" onclick="saveRoyalePanelSettings(true)" style="background: linear-gradient(135deg, #059669, #10b981); border: 1px solid #6ee7b7; font-weight: bold; width: 100%;">💾 Simpan Pengaturan</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Config / Admin Modal Backdrop (Fullscreen Desktop & Mobile) -->
+<div class="modal-backdrop" id="configModal" onclick="if (event.target === this) closeModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-header-inner">
+        <h3 class="modal-title" id="modalTitle">
+          <span>⚙️</span>
+          <span>Aturan & Dek Arena</span>
+        </h3>
+        <button class="modal-close" onclick="closeModal()" title="Tutup">✕</button>
+      </div>
+    </div>
+    
+    <div class="modal-body" id="modalBody">
+      <div class="modal-content-container">
+        <!-- Section 1: Tim & Mode Join -->
+        <div class="modal-section-card">
+          <div class="modal-section-header">
+            <span class="modal-section-title">👥 Mode Pembagian Tim</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="joinModeSelect">Metode Bergabung (Join Method)</label>
+            <select class="form-select" id="joinModeSelect" onchange="updateJoinMode(this.value)">
+              <option value="chat_text">Komentar Chat (Ketik Kata Kunci)</option>
+              <option value="auto_balance">Auto-Balance (Seimbang Otomatis 50:50)</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="keywordFields">
+            <label class="form-label" for="redKeywordsInput">Keyword Tim Merah 🔴</label>
+            <input type="text" class="form-input" id="redKeywordsInput" value="merah, red, 🔴, 1">
+            
+            <label class="form-label" for="blueKeywordsInput" style="margin-top: 6px;">Keyword Tim Biru 🔵</label>
+            <input type="text" class="form-input" id="blueKeywordsInput" value="biru, blue, 🔵, 2">
+          </div>
+        </div>
+
+        <!-- Section 6: Triger Member Joint -->
+        <div class="modal-section-card">
+          <div class="modal-section-header">
+            <span class="modal-section-title" style="color: #10b981;">🚀 Triger Member Joint</span>
+          </div>
+          <p style="font-size: 11px; color: #94a3b8; margin: 0;">Otomatis memunculkan pasukan saat ada penonton baru bergabung ke arena.</p>
+          
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
+            <label style="display: flex; align-items: center; gap: 10px; color: #e2e8f0; font-size: 13px; cursor: pointer; padding: 4px 0; font-weight: 800;">
+              <input type="checkbox" id="joinSpawnEnabled" checked style="accent-color: #10b981; width: 20px; height: 20px; cursor: pointer;">
+              <span>Aktifkan Spawn Saat Joint</span>
+            </label>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: flex-end;">
+              <div class="form-group">
+                <label class="form-label" for="joinCardSelect">Pilih Karakter/Pasukan</label>
+                <select class="form-select" id="joinCardSelect" style="border-color: rgba(16, 185, 129, 0.3);">
+                  <!-- Filled dynamically -->
+                </select>
+              </div>
+              <div class="form-group" style="width: 100px;">
+                <label class="form-label" for="joinAmountInput">Jumlah (x)</label>
+                <input type="number" class="form-input" id="joinAmountInput" min="1" max="50" value="1" style="border-color: rgba(16, 185, 129, 0.3); text-align: center;">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Durasi & Kecepatan -->
+        <div class="modal-section-card">
+          <div class="modal-section-header">
+            <span class="modal-section-title">⏱️ Durasi & Kecepatan Arena</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="matchDurationSelect">Waktu Pertandingan (Battle Timer)</label>
+            <div style="display: flex; gap: 8px;">
+              <select class="form-select" id="matchDurationSelect" style="flex: 1;" onchange="handleMatchDurationSelect(this.value)">
+                <option value="60">1 Menit (Fast Match)</option>
+                <option value="120">2 Menit</option>
+                <option value="180">3 Menit (Normal Clash)</option>
+                <option value="300">5 Menit (Maraton)</option>
+                <option value="600" selected>10 Menit (Ultra Maraton)</option>
+                <option value="custom">⚙️ Custom (Menit)...</option>
+              </select>
+              <input type="number" class="form-input" id="customDurationInput" min="1" max="180" value="10" placeholder="Menit" style="width: 100px; display: none;" oninput="applyCustomDuration(this.value)">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="speedMultiplierSelect">Rasio Berjalan Pasukan (Speed Multiplier)</label>
+            <select class="form-select" id="speedMultiplierSelect" onchange="updateSpeedMultiplier(this.value)">
+              <option value="0.008">🐢 Lambat (Sangat Realistis)</option>
+              <option value="0.012" selected>🚶 Normal (Rekomendasi)</option>
+              <option value="0.020">🏃 Sedang</option>
+              <option value="0.035">⚡ Cepat (Agresif)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Section 3: Tower HP Settings -->
+        <div class="modal-section-card">
+          <div class="modal-section-header">
+            <span class="modal-section-title" style="color: #38bdf8;">🏰 Pengaturan HP Tower Arena</span>
+          </div>
+          <p style="font-size: 11px; color: #94a3b8; margin: 0;">Atur HP King Tower dan Princess Tower (bar HP tetap presisi).</p>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px;">
+            <div class="form-group">
+              <label class="form-label" for="kingTowerHpSelect" style="color: #38bdf8;">HP King Tower 👑</label>
+              <select class="form-select" id="kingTowerHpSelect" onchange="handleKingHpSelect(this.value)">
+                <option value="4000">4.000 HP</option>
+                <option value="5000">5.000 HP</option>
+                <option value="7500">7.500 HP</option>
+                <option value="10000">10.000 HP</option>
+                <option value="custom">⚙️ Custom...</option>
+              </select>
+              <input type="number" class="form-input" id="kingTowerHpCustom" min="100" max="500000" value="4000" placeholder="HP Custom" style="margin-top: 5px; display: none;" oninput="applyCustomKingHp(this.value)">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="princessTowerHpSelect" style="color: #ec4899;">HP Princess Tower 🏹</label>
+              <select class="form-select" id="princessTowerHpSelect" onchange="handlePrincessHpSelect(this.value)">
+                <option value="2500">2.500 HP</option>
+                <option value="3500">3.500 HP</option>
+                <option value="5000">5.000 HP</option>
+                <option value="10000">10.000 HP</option>
+                <option value="custom">⚙️ Custom...</option>
+              </select>
+              <input type="number" class="form-input" id="princessTowerHpCustom" min="100" max="500000" value="2500" placeholder="HP Custom" style="margin-top: 5px; display: none;" oninput="applyCustomPrincessHp(this.value)">
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Tampilan Overlay & Notif -->
+        <div class="modal-section-card">
+          <div class="modal-section-header">
+            <span class="modal-section-title">📺 Tampilan Running Text & Notifikasi</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 2px;">
+            <label style="display: flex; align-items: center; gap: 10px; color: #e2e8f0; font-size: 12px; cursor: pointer; padding: 4px 0;">
+              <input type="checkbox" id="hideMarqueeCheckbox" onchange="toggleMarqueeVisibility(this.checked)" style="accent-color: #38bdf8; width: 18px; height: 18px; cursor: pointer;">
+              <span>Sembunyikan Running Text Atas (Marquee)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 10px; color: #e2e8f0; font-size: 12px; cursor: pointer; padding: 4px 0;">
+              <input type="checkbox" id="hideAlertsCheckbox" onchange="toggleAlertsVisibility(this.checked)" style="accent-color: #38bdf8; width: 18px; height: 18px; cursor: pointer;">
+              <span>Sembunyikan Notifikasi Gift & Gabung</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 10px; color: #e2e8f0; font-size: 12px; cursor: pointer; padding: 4px 0;">
+              <input type="checkbox" id="hideJoinBannerCheckbox" onchange="toggleJoinBannerVisibility(this.checked)" style="accent-color: #38bdf8; width: 18px; height: 18px; cursor: pointer;">
+              <span>Sembunyikan Banner Petunjuk Join (Ketik Merah/Biru)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Section 5: Sprite Sheet Kustom Karakter -->
+        <div class="modal-section-card" id="sectionCustomSprites">
+          <div class="modal-section-header">
+            <span class="modal-section-title" style="color: #a855f7;">✨ Sprite Sheet & Animasi Kustom Karakter</span>
+          </div>
+          <p style="font-size: 11px; color: #94a3b8; margin: 0; line-height: 1.4;">
+            Unggah frame-by-frame gambar PNG transparan untuk kustomisasi animasi karakter Anda. Data disimpan aman di peramban (IndexedDB).
+          </p>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px;">
+            <div class="form-group">
+              <label class="form-label" for="spriteCharSelect" style="color: #c084fc;">Pilih Karakter</label>
+              <select class="form-select" id="spriteCharSelect" onchange="onSpriteFormSelectionChange()" style="background: #1e293b; color: #e2e8f0;">
+                <!-- Dynamically filled with options from ALL_CARDS -->
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="spriteTeamSelect" style="color: #c084fc;">Pilih Tim (Sudut Pandang)</label>
+              <select class="form-select" id="spriteTeamSelect" onchange="onSpriteFormSelectionChange()" style="background: #1e293b; color: #e2e8f0;">
+                <option value="red">🔴 Tim Merah (Hadap Bawah)</option>
+                <option value="blue">🔵 Tim Biru (Hadap Atas)</option>
+              </select>
+            </div>
+          </div>
+          
+          <!-- Animation Action Inputs -->
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 8px;">
+            
+            <!-- Walk State -->
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 11px; font-weight: bold; color: #38bdf8;">🚶 Animasi Jalan (Walk)</span>
+                <span id="lblWalkCount" style="font-size: 10px; color: #94a3b8; font-weight: bold;">(Kosong)</span>
+              </div>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <input type="file" id="fileWalkInput" multiple accept="image/*" style="display: none;" onchange="handleSpriteUpload('walk', this.files)">
+                <button type="button" class="modal-btn" onclick="document.getElementById('fileWalkInput').click()" style="padding: 4px 10px; font-size: 10px; width: auto; margin: 0; background: #334155; height: 28px;">📁 Upload Frames</button>
+                <button type="button" class="modal-btn" onclick="clearUploadedSprite('walk')" style="padding: 4px 10px; font-size: 10px; width: auto; margin: 0; background: #ef4444; height: 28px;">🗑️ Hapus</button>
+              </div>
+            </div>
+            
+            <!-- Attack State -->
+            <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 6px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 11px; font-weight: bold; color: #fbbf24;">⚔️ Animasi Serang (Attack)</span>
+                <span id="lblAttackCount" style="font-size: 10px; color: #94a3b8; font-weight: bold;">(Kosong)</span>
+              </div>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <input type="file" id="fileAttackInput" multiple accept="image/*" style="display: none;" onchange="handleSpriteUpload('attack', this.files)">
+                <button type="button" class="modal-btn" onclick="document.getElementById('fileAttackInput').click()" style="padding: 4px 10px; font-size: 10px; width: auto; margin: 0; background: #334155; height: 28px;">📁 Upload Frames</button>
+                <button type="button" class="modal-btn" onclick="clearUploadedSprite('attack')" style="padding: 4px 10px; font-size: 10px; width: auto; margin: 0; background: #ef4444; height: 28px;">🗑️ Hapus</button>
+              </div>
+            </div>
+            
+            <!-- Die State -->
+            <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 6px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 11px; font-weight: bold; color: #f87171;">💀 Animasi Mati (Die)</span>
+                <span id="lblDieCount" style="font-size: 10px; color: #94a3b8; font-weight: bold;">(Kosong)</span>
+              </div>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <input type="file" id="fileDieInput" multiple accept="image/*" style="display: none;" onchange="handleSpriteUpload('die', this.files)">
+                <button type="button" class="modal-btn" onclick="document.getElementById('fileDieInput').click()" style="padding: 4px 10px; font-size: 10px; width: auto; margin: 0; background: #334155; height: 28px;">📁 Upload Frames</button>
+                <button type="button" class="modal-btn" onclick="clearUploadedSprite('die')" style="padding: 4px 10px; font-size: 10px; width: auto; margin: 0; background: #ef4444; height: 28px;">🗑️ Hapus</button>
+              </div>
+            </div>
+            
+          </div>
+          
+          <!-- Quick Status Indicator & Preview Animation Box -->
+          <div style="display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; background: rgba(168,85,247,0.1); border: 1px dashed rgba(168,85,247,0.2); border-radius: 6px; margin-top: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 10px; color: #c084fc; font-weight: bold;">Preview Animasi:</span>
+              <span id="txtPreviewState" style="font-size: 9px; color: #94a3b8;">Tidak ada kustomisasi aktif</span>
+            </div>
+            <div style="display: flex; justify-content: center; align-items: center; height: 48px; background: rgba(0,0,0,0.3); border-radius: 4px; overflow: hidden; position: relative;">
+              <div id="spritePreviewBox" style="width: 40px; height: 40px; background-size: contain; background-position: center; background-repeat: no-repeat; display: flex; justify-content: center; align-items: center;">
+                <span id="spritePreviewChar" style="font-size: 24px;">⚔️</span>
+              </div>
+            </div>
+          </div>
+          
+          <button type="button" class="modal-btn" onclick="resetAllCustomSprites()" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; font-size: 10px; padding: 4px; border-radius: 6px; width: 100%; cursor: pointer; margin-top: 4px;">⚠️ Hapus Seluruh Sprite Kustom</button>
+        </div>
+
+        <!-- Section 6: Deck & Trigger Gift Mapping -->
+        <div class="modal-section-card">
+          <div class="modal-section-header">
+            <span class="modal-section-title" style="color: #fbbf24;">🎴 Konfigurasi Kartu Dek & Trigger TikTok</span>
+            <div style="display: flex; gap: 6px;">
+              <button type="button" onclick="toggleAllCards(true)" style="background: rgba(52, 211, 153, 0.15); border: 1px solid rgba(52, 211, 153, 0.3); color: #34d399; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px; cursor: pointer;">✓ Semua</button>
+              <button type="button" onclick="toggleAllCards(false)" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px; cursor: pointer;">✕ Mati</button>
+            </div>
+          </div>
+          <p style="font-size: 11px; color: #94a3b8; margin: 0;">Pilih kartu aktif, pemicu (Gift TikTok / Like 👍), dan jumlah spawn pasukan.</p>
+          <div id="deckCardsConfigList">
+            <!-- Dynamically populated card checklist -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticky Footer on Mobile / Desktop -->
+    <div class="modal-footer">
+      <div class="modal-footer-inner">
+        <button class="modal-btn" id="btnSaveRoyaleModalSettings" onclick="saveRoyalePanelSettings(true); closeModal();" style="width: 100%;">
+          <span>💾</span>
+          <span>Selesai & Simpan Pengaturan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Diagnostics / Info Modal Backdrop -->
+<div class="modal-backdrop" id="infoModal" onclick="if (event.target === this) closeModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">Koneksi TikTok Real</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-weight: bold; color: #10b981; margin-bottom: 5px;">✅ Handshake Hubungkan</p>
+      <p style="margin-bottom: 10px;">Masuk ke Dashboard utama, ketik username TikTok lalu klik tombol <b>&quot;Connect&quot;</b> untuk menyinkronkan live stream Anda secara real-time.</p>
+
+      <p style="font-weight: bold; color: #fbbf24; margin-bottom: 5px;">⚡ Solusi Bebas Blokir IP</p>
+      <p>Jika terdeteksi "Offline" karena proteksi Cloud, salin alamat Webhook URL di bawah ini lalu tempelkan di akun EulerStream/TikTok LIVE Alerts Anda:</p>
+      <div style="background: #020617; padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); font-family: monospace; font-size: 10px; word-break: break-all; margin-top: 5px;" id="webhookUrlBox">
+        http://.../api/tiktok/webhook
+      </div>
+    </div>
+    <button class="modal-btn" onclick="closeModal()">Mengerti</button>
+  </div>
+</div>
+
+<!-- Victory / Game Over Modal Backdrop -->
+<div class="modal-backdrop" id="victoryModal">
+  <div class="modal-box" style="border-color: #fbbf24;">
+    <div class="victory-box">
+      <div class="trophy-badge">🏆</div>
+      <h2 class="victory-title" id="winnerTitle">TIM BIRU MENANG!</h2>
+      <p style="font-size: 11px; color: #94a3b8;" id="winnerSub">Selamat atas kemenangan pertempuran spektakuler ini!</p>
+
+      <div class="victory-score">
+        <div>
+          <span class="score-crown red" id="endRedScore">0</span>
+          <span style="font-size: 9px; display: block; color: #f87171; font-weight: 800; text-transform: uppercase;">MERAH</span>
+        </div>
+        <span style="font-size: 11px; color: #475569; font-weight: 900;">VS</span>
+        <div>
+          <span class="score-crown blue" id="endBlueScore">0</span>
+          <span style="font-size: 9px; display: block; color: #60a5fa; font-weight: 800; text-transform: uppercase;">BIRU</span>
+        </div>
+      </div>
+
+      <p id="autoRestartCountdown" style="font-size: 12px; color: #fbbf24; font-weight: bold; margin-top: 12px; margin-bottom: 2px; text-align: center;">Game akan dimulai lagi dalam 10 detik...</p>
+      <button class="modal-btn" id="victoryActionBtn" onclick="handleVictoryAction()" style="width: 100%; margin-top: 10px;">Mainkan Lagi</button>
+    </div>
+  </div>
+</div>
+
+<!-- load audio, confetti and socket.io client CDN libraries -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="js/gifler.min.js"></script>
+<script src="js/games/royalebattle-1.js?v=1798780458972"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+<script src="js/games/royalebattle.js?v=1798780458972"></script>
+
+<script src="js/scroll_safe_stepper.js"></script>
+</body>
+</html>

@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <script src="js/web_access_guard.js?v=1798780458972"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Cenayang Zodiak &amp; Kodam AI - Game Hiburan</title>
+  <script src="js/responsive_916_stage.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070312;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #f8f4ff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #appContainer {
+      position: relative;
+      width: 100%;
+      max-width: min(100vw, calc(100dvh * 9 / 16));
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 34%, #2f1459 0%, #170a30 46%, #090315 85%, #04010a 100%);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.95);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Mystic arched window behind cenayang */
+    .mystic-window {
+      position: absolute;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 58%;
+      height: 35%;
+      border-radius: 50% 50% 8px 8px / 44% 44% 4% 4%;
+      background: radial-gradient(circle at 50% 32%, #312e81 0%, #150e3d 55%, #070318 100%);
+      border: 3px solid rgba(217, 168, 78, 0.55);
+      box-shadow:
+        inset 0 0 38px rgba(139, 92, 246, 0.45),
+        0 0 28px rgba(168, 85, 247, 0.25);
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .mystic-moon {
+      position: absolute;
+      top: 14%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff9db 0%, #fde68a 52%, #f59e0b 100%);
+      box-shadow: 0 0 28px rgba(253, 224, 71, 0.72), 0 0 58px rgba(168, 85, 247, 0.35);
+      opacity: 0.92;
+    }
+    .mystic-moon::after {
+      content: '';
+      position: absolute;
+      top: -6px;
+      right: -8px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #1a1145;
+    }
+    .mystic-window-mullion {
+      position: absolute;
+      inset: 0;
+      border-left: 1px solid rgba(217, 168, 78, 0.25);
+      border-right: 1px solid rgba(217, 168, 78, 0.25);
+      width: 36%;
+      margin: 0 auto;
+    }
+
+    /* Velvet curtains */
+    .curtain {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 24%;
+      z-index: 3;
+      pointer-events: none;
+      transform-origin: top center;
+      animation: curtainSway 7s ease-in-out infinite alternate;
+    }
+    .curtain-left {
+      left: -2%;
+      background:
+        repeating-linear-gradient(90deg, rgba(20, 4, 34, 0.55) 0 12px, rgba(107, 33, 168, 0.55) 12px 26px),
+        linear-gradient(180deg, #3b0764 0%, #1e0734 75%, #0c0217 100%);
+      border-right: 2.5px solid rgba(245, 198, 92, 0.65);
+      clip-path: polygon(0 0, 100% 0, 74% 38%, 54% 66%, 80% 100%, 0 100%);
+      box-shadow: 10px 0 32px rgba(0, 0, 0, 0.7);
+    }
+    .curtain-right {
+      right: -2%;
+      background:
+        repeating-linear-gradient(90deg, rgba(20, 4, 34, 0.55) 0 12px, rgba(107, 33, 168, 0.55) 12px 26px),
+        linear-gradient(180deg, #3b0764 0%, #1e0734 75%, #0c0217 100%);
+      border-left: 2.5px solid rgba(245, 198, 92, 0.65);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 20% 100%, 46% 66%, 26% 38%);
+      box-shadow: -10px 0 32px rgba(0, 0, 0, 0.7);
+      animation-delay: -3.2s;
+    }
+    @keyframes curtainSway {
+      0% { transform: skewX(0deg); }
+      100% { transform: skewX(0.9deg); }
+    }
+
+    /* Hanging mystic lanterns */
+    .lantern {
+      position: absolute;
+      top: 0;
+      z-index: 4;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: top center;
+      animation: lanternSwing 4.6s ease-in-out infinite alternate;
+    }
+    .lantern-left { left: 10%; }
+    .lantern-right { right: 10%; animation-delay: -2.1s; }
+    .lantern-chain {
+      width: 2px;
+      height: 54px;
+      background: linear-gradient(180deg, #b45309, #fde68a);
+    }
+    .lantern-right .lantern-chain { height: 70px; }
+    .lantern-body {
+      width: 22px;
+      height: 30px;
+      border-radius: 6px 6px 10px 10px;
+      background: radial-gradient(circle at 50% 45%, #fffbeb 0%, #fcd34d 45%, #d97706 100%);
+      border: 2px solid #92400e;
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.85), 0 0 46px rgba(245, 158, 11, 0.45);
+      animation: flicker 2.2s ease-in-out infinite alternate;
+    }
+    @keyframes lanternSwing {
+      0% { transform: rotate(-2.5deg); }
+      100% { transform: rotate(2.5deg); }
+    }
+    @keyframes flicker {
+      0% { opacity: 0.82; }
+      50% { opacity: 1; }
+      100% { opacity: 0.88; }
+    }
+
+    #sparkleCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Top Header */
+    .top-bar {
+      position: relative;
+      z-index: 20;
+      padding: 10px 10px 4px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(20, 8, 42, 0.88);
+      border: 1.5px solid rgba(250, 204, 21, 0.65);
+      border-radius: 999px;
+      padding: 4px 10px 4px 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      min-width: 0;
+    }
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #facc15;
+      box-shadow: 0 0 8px #facc15;
+      flex-shrink: 0;
+    }
+    .conn-dot.online { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+    .brand-title {
+      font-size: 11px;
+      font-weight: 900;
+      color: #fde68a;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .disclaimer-tag {
+      background: linear-gradient(135deg, #9333ea, #c026d3);
+      color: #fff;
+      font-size: 7.5px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 999px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .queue-badges {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .q-badge {
+      font-size: 9px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 7, 32, 0.88);
+      white-space: nowrap;
+    }
+    .q-badge.vip {
+      border-color: #facc15;
+      color: #fef08a;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.28);
+    }
+    .q-badge.reg {
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+
+    /* Instruction banner */
+    .how-to-banner {
+      position: relative;
+      z-index: 20;
+      margin: 2px 10px 0 10px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: rgba(24, 9, 48, 0.82);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #f5d0fe;
+    }
+    .how-to-banner b { color: #fde68a; }
+    .how-to-vip {
+      background: rgba(250, 204, 21, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #fef08a;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      font-size: 7.5px;
+      font-weight: 900;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Upper-shifted stage leaving generous bottom safe space for TikTok Live comments */
+    .stage-safe-wrapper {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      justify-content: flex-start;
+      padding-bottom: clamp(102px, 19dvh, 148px);
+    }
+
+    /* Center Stage: Side-by-side Viewer Zodiac Frame (left) + 2D Cenayang (right/center) + Crystal Ball Table below */
+    .stage-center {
+      position: relative;
+      z-index: 10;
+      flex: 0 0 auto;
+      height: clamp(214px, 34dvh, 258px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 4px;
+      margin-top: 2px;
+    }
+
+    .stage-top-row {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: -14px;
+      z-index: 11;
+      padding: 0 6px;
+    }
+
+    /* Ornate Circular Zodiac Viewer Profile Frame placed cleanly to the LEFT of the Cenayang */
+    .vip-zodiac-halo {
+      position: relative;
+      flex: 0 0 auto;
+      width: 96px;
+      height: 96px;
+      margin-bottom: 18px;
+      z-index: 12;
+      opacity: 0;
+      transform: scale(0.72) translateX(-10px);
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease, transform 0.42s cubic-bezier(0.22, 1.28, 0.36, 1);
+    }
+    #appContainer.has-viewer .vip-zodiac-halo,
+    #appContainer.is-vip .vip-zodiac-halo {
+      display: flex;
+      opacity: 1;
+      transform: scale(1) translateX(0);
+    }
+    .vip-halo-glow {
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--zodiac-glow, rgba(56, 189, 248, 0.6)) 0%, rgba(168, 85, 247, 0.24) 52%, transparent 74%);
+      animation: haloPulse 2.2s ease-in-out infinite alternate;
+    }
+    #appContainer.is-speaking .vip-halo-glow {
+      animation: haloPulseSpeak 0.65s ease-in-out infinite alternate;
+    }
+    @keyframes haloPulse {
+      from { transform: scale(0.94); opacity: 0.7; }
+      to { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes haloPulseSpeak {
+      from { transform: scale(0.96); opacity: 0.78; }
+      to { transform: scale(1.14); opacity: 1; }
+    }
+    .vip-zodiac-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      animation: spinSlow 16s linear infinite;
+      filter: drop-shadow(0 0 7px var(--zodiac-accent, #67e8f9));
+    }
+    #appContainer.is-vip .vip-zodiac-ring-svg {
+      filter: drop-shadow(0 0 10px var(--zodiac-accent, #fde047));
+    }
+    .vip-photo-frame {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: conic-gradient(from 0deg, var(--zodiac-accent, #67e8f9), #ffffff, var(--zodiac-accent2, #a855f7), var(--zodiac-accent, #67e8f9));
+      box-shadow: 0 0 16px var(--zodiac-glow, rgba(56, 189, 248, 0.65)), 0 5px 14px rgba(0, 0, 0, 0.72);
+      z-index: 2;
+      overflow: hidden;
+    }
+    #appContainer.is-vip .vip-photo-frame {
+      box-shadow: 0 0 22px var(--zodiac-glow, rgba(250, 204, 21, 0.85)), 0 6px 16px rgba(0, 0, 0, 0.78);
+    }
+    .vip-photo-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #4c1d95, #1e0a3c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+      font-weight: 900;
+      color: #fef08a;
+      overflow: hidden;
+    }
+    .vip-photo-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .vip-zodiac-crest {
+      position: absolute;
+      top: -3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1e0a3c, #581c87);
+      border: 1.8px solid var(--zodiac-accent, #67e8f9);
+      box-shadow: 0 0 10px var(--zodiac-glow, rgba(56, 189, 248, 0.85));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      z-index: 5;
+    }
+    .vip-photo-ribbon {
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #1e1b4b, #312e81, #1e1b4b);
+      color: #e0f2fe;
+      font-size: 7px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid var(--zodiac-accent, #67e8f9);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      z-index: 5;
+      max-width: 96px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #appContainer.is-vip .vip-photo-ribbon {
+      background: linear-gradient(90deg, #b45309, #fde047, #b45309);
+      color: #1c1917;
+      border-color: #fef9c3;
+    }
+
+    .cenayang-wrap {
+      position: relative;
+      flex: 0 0 auto;
+      width: 146px;
+      height: 132px;
+      z-index: 11;
+      transition: transform 0.3s ease;
+      animation: cenayangFloat 3.6s ease-in-out infinite alternate;
+    }
+    #appContainer.is-vip .cenayang-wrap {
+      filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.45));
+    }
+    @keyframes cenayangFloat {
+      0% { transform: translateY(0px); }
+      100% { transform: translateY(-3px); }
+    }
+    #appContainer.is-thinking .cenayang-wrap {
+      animation: cenayangFocus 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes cenayangFocus {
+      0% { transform: translateY(-2px) scale(1.01); }
+      100% { transform: translateY(-6px) scale(1.03); }
+    }
+    #appContainer.is-speaking .cenayang-wrap {
+      animation: cenayangTalk 0.45s ease-in-out infinite alternate;
+    }
+    @keyframes cenayangTalk {
+      0% { transform: translateY(-1px) rotate(-1deg); }
+      100% { transform: translateY(-4px) rotate(1deg); }
+    }
+
+    /* Mystic table edge */
+    .fortune-table {
+      position: relative;
+      width: 90%;
+      max-width: 320px;
+      height: 68px;
+      border-radius: 50% 50% 16px 16px / 30% 30% 12% 12%;
+      background:
+        radial-gradient(ellipse at 50% 25%, #6b21a8 0%, #3b0764 58%, #1a042c 100%);
+      border-top: 2.5px solid #facc15;
+      border-bottom: 3.5px solid #78350f;
+      box-shadow:
+        0 -8px 24px rgba(168, 85, 247, 0.35),
+        0 10px 20px rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      z-index: 12;
+    }
+    .fortune-table::after {
+      content: '';
+      position: absolute;
+      inset: 7px 14% 10px 14%;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(253, 224, 71, 0.35);
+      pointer-events: none;
+    }
+
+    /* Crystal Ball positioned lower on the table so Cenayang's face stays fully clear */
+    .crystal-ball-wrap {
+      position: relative;
+      margin-top: -10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 15;
+    }
+    .rune-ring {
+      position: absolute;
+      top: -7px;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(103, 232, 249, 0.55);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+      animation: spinSlow 14s linear infinite;
+      pointer-events: none;
+    }
+    #appContainer.is-thinking .rune-ring {
+      border-color: rgba(250, 204, 21, 0.9);
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.65);
+      animation-duration: 2.4s;
+    }
+    #appContainer.is-speaking .rune-ring {
+      border-color: rgba(56, 189, 248, 0.92);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.68);
+      animation-duration: 5s;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .crystal-ball {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.72) 0%, rgba(165, 243, 252, 0.35) 18%, rgba(168, 85, 247, 0.62) 52%, rgba(30, 12, 74, 0.95) 88%);
+      border: 2px solid rgba(165, 243, 252, 0.75);
+      box-shadow:
+        0 0 22px rgba(56, 189, 248, 0.6),
+        0 0 46px rgba(168, 85, 247, 0.55),
+        inset 0 -12px 20px rgba(17, 6, 46, 0.8),
+        inset 0 6px 14px rgba(255, 255, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    #appContainer.is-thinking .crystal-ball {
+      transform: scale(1.07);
+      box-shadow:
+        0 0 38px rgba(250, 204, 21, 0.85),
+        0 0 70px rgba(192, 132, 252, 0.85),
+        inset 0 0 28px rgba(253, 224, 71, 0.6);
+    }
+    #appContainer.is-vip .crystal-ball {
+      border-color: #fde047;
+      box-shadow:
+        0 0 42px rgba(250, 204, 21, 0.95),
+        0 0 78px rgba(244, 63, 94, 0.55),
+        inset 0 0 26px rgba(254, 240, 138, 0.55);
+    }
+    .orb-swirl {
+      position: absolute;
+      inset: -25%;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        rgba(34, 211, 238, 0.35) 75deg,
+        transparent 150deg,
+        rgba(232, 121, 249, 0.38) 235deg,
+        transparent 310deg
+      );
+      animation: spinSlow 6s linear infinite;
+      filter: blur(5px);
+      pointer-events: none;
+    }
+    .orb-symbol {
+      position: relative;
+      z-index: 2;
+      font-size: 25px;
+      line-height: 1;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.9), 0 0 22px rgba(56, 189, 248, 0.85);
+    }
+    .orb-zodiac-name {
+      position: relative;
+      z-index: 2;
+      font-size: 7.5px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #fef9c3;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      margin-top: 1px;
+    }
+    .crystal-stand {
+      width: 56px;
+      height: 12px;
+      margin-top: -4px;
+      border-radius: 5px 5px 12px 12px;
+      background: linear-gradient(90deg, #78350f, #f59e0b, #fef08a, #d97706, #78350f);
+      border: 1px solid #fef08a;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Active eyes glow while thinking/speaking — driven robustly by JS + CSS fallback */
+    .eye-glow { transition: opacity 0.2s ease; }
+    #appContainer.is-thinking .eye-glow,
+    #appContainer.is-speaking .eye-glow { opacity: 0.78; }
+    .cenayang-mouth-open {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    #appContainer.is-speaking .cenayang-mouth-idle { opacity: 0; }
+    .blink-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    /* Reading Panel (Viewer Name + 4 Cards) */
+    .reading-section {
+      position: relative;
+      z-index: 18;
+      margin: 0 10px 6px 10px;
+      background: linear-gradient(160deg, rgba(24, 10, 48, 0.94), rgba(11, 5, 26, 0.96));
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72), inset 0 0 18px rgba(139, 92, 246, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #appContainer.is-vip .reading-section {
+      border-color: #fde047;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.35), 0 10px 26px rgba(0, 0, 0, 0.72);
+    }
+    .reading-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .reading-viewer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+    .viewer-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #9333ea, #22d3ee);
+      border: 1.5px solid #fde68a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .viewer-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .viewer-meta { min-width: 0; flex: 1; }
+    .viewer-name {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .viewer-sub {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #c4b5fd;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lane-pill {
+      font-size: 7.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .lane-pill.vip {
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+      color: #1c1917;
+    }
+    .lane-pill.reg {
+      background: rgba(56, 189, 248, 0.22);
+      border: 1px solid rgba(56, 189, 248, 0.7);
+      color: #bae6fd;
+    }
+    .lane-pill.idle {
+      background: rgba(168, 85, 247, 0.24);
+      border: 1px solid rgba(192, 132, 252, 0.6);
+      color: #e9d5ff;
+    }
+    .lane-pill.err {
+      background: rgba(244, 63, 94, 0.28);
+      border: 1px solid #fb7185;
+      color: #ffe4e6;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .cards-grid.single-col {
+      grid-template-columns: 1fr;
+    }
+    .reading-section.cards-hidden {
+      display: none;
+    }
+    .fortune-card.is-hidden {
+      display: none;
+    }
+    .fortune-card {
+      background: rgba(15, 7, 32, 0.85);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 10px;
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 54px;
+    }
+    .fortune-card.love { border-color: rgba(244, 114, 182, 0.55); }
+    .fortune-card.money { border-color: rgba(250, 204, 21, 0.55); }
+    .fortune-card.health { border-color: rgba(74, 222, 128, 0.55); }
+    .fortune-card.kodam {
+      border-color: rgba(34, 211, 238, 0.75);
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.24), rgba(88, 28, 135, 0.32));
+    }
+    .f-label {
+      font-size: 7.5px;
+      font-weight: 900;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+    }
+    .kodam-mode-pill {
+      font-size: 6.5px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.22);
+      border: 1px solid rgba(103, 232, 249, 0.75);
+      color: #cffafe;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .kodam-mode-pill:active { transform: scale(0.94); }
+    .fortune-card.love .f-label { color: #f9a8d4; }
+    .fortune-card.money .f-label { color: #fde047; }
+    .fortune-card.health .f-label { color: #86efac; }
+    .fortune-card.kodam .f-label { color: #67e8f9; }
+    .f-text {
+      font-size: 8.8px;
+      line-height: 1.24;
+      color: #f5f3ff;
+      font-weight: 600;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .reading-footer-note {
+      font-size: 7.5px;
+      text-align: center;
+      color: rgba(216, 180, 254, 0.72);
+      letter-spacing: 0.2px;
+    }
+
+    /* Queue Preview Strip */
+    .queue-strip {
+      position: relative;
+      z-index: 18;
+      margin: 0 10px 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      min-height: 24px;
+      scrollbar-width: none;
+    }
+    .queue-strip::-webkit-scrollbar { display: none; }
+    .q-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2.5px 7px;
+      border-radius: 999px;
+      font-size: 8px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: rgba(15, 7, 32, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+    }
+    .q-chip.vip {
+      background: rgba(120, 53, 15, 0.75);
+      border-color: #facc15;
+      color: #fef08a;
+    }
+    .q-empty {
+      font-size: 8px;
+      color: rgba(216, 180, 254, 0.65);
+      font-style: italic;
+      padding-left: 2px;
+    }
+
+    /* Bottom Controls Dock - minimal, sleek, collapsible via ^ toggle button */
+    .bottom-dock {
+      position: relative;
+      z-index: 25;
+      padding: 2px 10px 4px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .dock-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(14, 6, 32, 0.82);
+      border: 1px solid rgba(192, 132, 252, 0.42);
+      border-radius: 999px;
+      padding: 3px 5px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .bottom-dock.is-collapsed .dock-actions {
+      display: none;
+    }
+    .dock-btn {
+      background: rgba(34, 15, 70, 0.9);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      color: #f3e8ff;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 9.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      line-height: 1.1;
+    }
+    .dock-btn:active { transform: scale(0.94); }
+    .dock-btn.primary {
+      background: linear-gradient(135deg, #9333ea, #db2777);
+      border-color: #f5d0fe;
+      color: #fff;
+    }
+    .dock-btn.gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: #fef08a;
+      color: #1c1917;
+    }
+    .dock-btn.icon-only {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      justify-content: center;
+      font-size: 12px;
+    }
+    .dock-toggle-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(14, 6, 32, 0.85);
+      border: 1.2px solid rgba(250, 204, 21, 0.65);
+      color: #fde68a;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .dock-toggle-btn:active { transform: scale(0.92); }
+    .card-checks-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .card-check-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0a0318;
+      border: 1px solid rgba(192, 132, 252, 0.42);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #f3e8ff;
+      gap: 6px;
+    }
+    .card-check-pill input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #facc15;
+    }
+
+    /* Modal sheets (Test & Settings) */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 120;
+      background: rgba(4, 1, 10, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 330px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #14082a;
+      border: 1.5px solid rgba(250, 204, 21, 0.65);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85);
+    }
+    .modal-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #fde68a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-close {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .field-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #e9d5ff;
+      margin-bottom: 3px;
+      display: block;
+    }
+    .field-input, .field-select {
+      width: 100%;
+      background: #0a0318;
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      border-radius: 9px;
+      padding: 8px 10px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .modal-row {
+      display: flex;
+      gap: 8px;
+    }
+    .modal-row > button { flex: 1; justify-content: center; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #f3e8ff;
+      font-weight: 700;
+      gap: 8px;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #facc15;
+    }
+  </style>
+</head>
+<body>
+  <div id="appContainer">
+    <canvas id="sparkleCanvas"></canvas>
+
+    <!-- Mystic room backdrop -->
+    <div class="mystic-window">
+      <div class="mystic-moon"></div>
+      <div class="mystic-window-mullion"></div>
+    </div>
+    <div class="curtain curtain-left"></div>
+    <div class="curtain curtain-right"></div>
+    <div class="lantern lantern-left">
+      <div class="lantern-chain"></div>
+      <div class="lantern-body"></div>
+    </div>
+    <div class="lantern lantern-right">
+      <div class="lantern-chain"></div>
+      <div class="lantern-body"></div>
+    </div>
+
+    <!-- Top bar -->
+    <div class="top-bar">
+      <div class="brand-pill">
+        <span class="conn-dot" id="connDot"></span>
+        <span class="brand-title" id="brandTitle">🔮 Ramal Zodiak</span>
+        <span class="disclaimer-tag">Hiburan</span>
+      </div>
+      <div class="queue-badges">
+        <span class="q-badge vip" id="vipCountBadge">👑 0</span>
+        <span class="q-badge reg" id="regCountBadge">💬 0</span>
+      </div>
+    </div>
+
+    <div class="how-to-banner">
+      <span>Ketik: <b>Nama Zodiak</b> (cth: <b>Budi Aries</b>)</span>
+      <span class="how-to-vip" id="vipHintText">🎁 GIFT = LANGSUNG</span>
+    </div>
+
+    <!-- Upper-shifted stage keeping bottom area clear for TikTok Live comments -->
+    <div class="stage-safe-wrapper">
+    <!-- Center Stage: Viewer Zodiac Profile Frame (Left) + 2D Cenayang (Right) + Crystal Ball Table -->
+    <div class="stage-center">
+      <div class="stage-top-row">
+        <!-- Circular Zodiac-Decorated Viewer Profile Frame (left of cenayang for every reading) -->
+        <div class="vip-zodiac-halo" id="vipZodiacHalo" aria-label="Foto Profil Penonton">
+          <div class="vip-halo-glow"></div>
+          <svg class="vip-zodiac-ring-svg" viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="zRingGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fde047"/>
+                <stop offset="50%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#e879f9"/>
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="54" fill="none" stroke="url(#zRingGrad)" stroke-width="2" stroke-dasharray="6 4"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#fef08a" stroke-width="1" opacity="0.7"/>
+            <g fill="#fef08a">
+              <circle cx="60" cy="6" r="2.6"/>
+              <circle cx="106" cy="33" r="2.1"/>
+              <circle cx="106" cy="87" r="2.1"/>
+              <circle cx="60" cy="114" r="2.6"/>
+              <circle cx="14" cy="87" r="2.1"/>
+              <circle cx="14" cy="33" r="2.1"/>
+              <circle cx="87" cy="14" r="1.6"/>
+              <circle cx="33" cy="14" r="1.6"/>
+              <circle cx="114" cy="60" r="1.8"/>
+              <circle cx="6" cy="60" r="1.8"/>
+            </g>
+          </svg>
+          <div class="vip-zodiac-crest" id="vipZodiacCrest">♈</div>
+          <div class="vip-photo-frame">
+            <div class="vip-photo-inner" id="vipPhotoInner">✨</div>
+          </div>
+          <div class="vip-photo-ribbon" id="vipPhotoRibbon">PENONTON</div>
+        </div>
+
+        <div class="cenayang-wrap" aria-label="Karakter 2D Cenayang">
+          <svg viewBox="0 0 200 185" width="100%" height="100%">
+            <defs>
+              <radialGradient id="auraGrad" cx="50%" cy="46%" r="50%">
+                <stop offset="0%" stop-color="#c084fc" stop-opacity="0.55"/>
+                <stop offset="70%" stop-color="#7e22ce" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#7e22ce" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="robeGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#6b21a8"/>
+                <stop offset="55%" stop-color="#3b0764"/>
+                <stop offset="100%" stop-color="#1e0533"/>
+              </linearGradient>
+              <linearGradient id="turbanGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#9333ea"/>
+                <stop offset="50%" stop-color="#581c87"/>
+                <stop offset="100%" stop-color="#312e81"/>
+              </linearGradient>
+              <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fde2c4"/>
+                <stop offset="100%" stop-color="#eab68c"/>
+              </linearGradient>
+            </defs>
+            <!-- Soft mystic halo -->
+            <circle id="cenayangAuraCircle" cx="100" cy="78" r="66" fill="url(#auraGrad)"/>
+            <!-- Shoulders & robe -->
+            <path d="M36 178 C40 128, 66 112, 100 112 C134 112, 160 128, 164 178 Z" fill="url(#robeGrad)" stroke="#f59e0b" stroke-width="2"/>
+            <!-- Gold shawl trim -->
+            <path d="M58 118 Q100 144 142 118" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+            <path d="M72 126 Q100 156 128 126" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <!-- Mystic pendant -->
+            <circle cx="100" cy="133" r="6" fill="#0ea5e9" stroke="#fef08a" stroke-width="2"/>
+            <!-- Raised mystic hands -->
+            <g fill="url(#skinGrad)" stroke="#d99a6c" stroke-width="1.2">
+              <path d="M52 150 Q45 130 58 124 Q65 122 68 134 Q70 145 62 154 Z"/>
+              <path d="M148 150 Q155 130 142 124 Q135 122 132 134 Q130 145 138 154 Z"/>
+            </g>
+            <!-- Ears & gold hoop earrings -->
+            <circle cx="67" cy="80" r="6" fill="#eab68c"/>
+            <circle cx="133" cy="80" r="6" fill="#eab68c"/>
+            <circle cx="64" cy="91" r="6" fill="none" stroke="#fde047" stroke-width="2.2"/>
+            <circle cx="136" cy="91" r="6" fill="none" stroke="#fde047" stroke-width="2.2"/>
+            <!-- Neck & Face -->
+            <rect x="91" y="102" width="18" height="16" rx="6" fill="#e5ad82"/>
+            <ellipse cx="100" cy="79" rx="31" ry="33" fill="url(#skinGrad)"/>
+            <!-- Soft blush -->
+            <ellipse cx="78" cy="86" rx="6" ry="3.5" fill="#fb7185" opacity="0.32"/>
+            <ellipse cx="122" cy="86" rx="6" ry="3.5" fill="#fb7185" opacity="0.32"/>
+            <!-- Brows -->
+            <path id="browLeft" d="M77 69 Q85 65 92 69" fill="none" stroke="#3b0764" stroke-width="2.4" stroke-linecap="round"/>
+            <path id="browRight" d="M108 69 Q115 65 123 69" fill="none" stroke="#3b0764" stroke-width="2.4" stroke-linecap="round"/>
+            <!-- Blinking & Moving Eyes (animated directly by JS for guaranteed smoothness in Android WebView) -->
+            <g class="blink-eye" id="cenayangEyes">
+              <ellipse id="eyeLeftBall" cx="85" cy="77" rx="5.5" ry="6" fill="#1e1b4b"/>
+              <ellipse id="eyeRightBall" cx="115" cy="77" rx="5.5" ry="6" fill="#1e1b4b"/>
+              <circle id="eyeLeftGlow" class="eye-glow" cx="85" cy="77" r="4.2" fill="#22d3ee" opacity="0.2"/>
+              <circle id="eyeRightGlow" class="eye-glow" cx="115" cy="77" r="4.2" fill="#22d3ee" opacity="0.2"/>
+              <circle id="eyeLeftSpark" cx="87" cy="75" r="2" fill="#ffffff"/>
+              <circle id="eyeRightSpark" cx="117" cy="75" r="2" fill="#ffffff"/>
+            </g>
+            <!-- Nose -->
+            <path d="M100 79 Q102 85 98 86" fill="none" stroke="#c88d65" stroke-width="1.6" stroke-linecap="round"/>
+            <!-- Mouth idle / speaking (animated directly via SVG attributes in JS) -->
+            <path id="cenayangMouthIdle" class="cenayang-mouth-idle" d="M92 94 Q100 100 108 94" fill="none" stroke="#9f1239" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse id="cenayangMouthOpen" class="cenayang-mouth-open" cx="100" cy="95" rx="6" ry="0.2" fill="#881337" stroke="#fecdd3" stroke-width="1" opacity="0"/>
+            <!-- Mystic Turban / Hood -->
+            <path d="M62 72 Q60 32 100 26 Q140 32 138 72 Q128 54 100 54 Q72 54 62 72 Z" fill="url(#turbanGrad)" stroke="#f59e0b" stroke-width="2"/>
+            <path d="M68 58 Q100 44 132 58" fill="none" stroke="#fde047" stroke-width="2.2" opacity="0.85"/>
+            <path d="M74 44 Q100 32 126 44" fill="none" stroke="#c084fc" stroke-width="1.8" opacity="0.8"/>
+            <!-- Forehead Gem & Crescent Feather -->
+            <path d="M96 31 Q100 10 112 14 Q104 20 102 31 Z" fill="#fef08a" opacity="0.9"/>
+            <path d="M100 37 L107 49 L100 59 L93 49 Z" fill="#22d3ee" stroke="#fef08a" stroke-width="2"/>
+            <circle cx="100" cy="48" r="2.2" fill="#ffffff"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="fortune-table">
+        <div class="crystal-ball-wrap">
+          <div class="rune-ring"></div>
+          <div class="crystal-ball">
+            <div class="orb-swirl"></div>
+            <div class="orb-symbol" id="orbSymbol">🔮</div>
+            <div class="orb-zodiac-name" id="orbZodiacName">SIAP</div>
+          </div>
+          <div class="crystal-stand"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Horoscope Reading Card -->
+    <div class="reading-section" id="readingSection">
+      <div class="reading-header">
+        <div class="reading-viewer">
+          <div class="viewer-avatar" id="viewerAvatar">✨</div>
+          <div class="viewer-meta">
+            <div class="viewer-name" id="viewerName">Menunggu Penonton…</div>
+            <div class="viewer-sub" id="viewerSub">Ketik Nama &amp; Zodiak di komentar live</div>
+          </div>
+        </div>
+        <span class="lane-pill idle" id="laneStatusPill">SIAP</span>
+      </div>
+
+      <div class="cards-grid" id="cardsGrid">
+        <div class="fortune-card love" id="cardLove">
+          <div class="f-label">💕 Asmara</div>
+          <div class="f-text" id="textAsmara">Bola kristal siap membaca vibe asmara serunya!</div>
+        </div>
+        <div class="fortune-card money" id="cardMoney">
+          <div class="f-label">💰 Rezeki</div>
+          <div class="f-text" id="textRezeki">Peluang &amp; semangat rezeki akan muncul di sini.</div>
+        </div>
+        <div class="fortune-card health" id="cardHealth">
+          <div class="f-label">💚 Kesehatan</div>
+          <div class="f-text" id="textKesehatan">Tips semangat &amp; kesehatan ringan untuk hari ini.</div>
+        </div>
+        <div class="fortune-card kodam" id="cardKodam">
+          <div class="f-label">
+            <span>🐉 Kodam Pendamping</span>
+            <button type="button" class="kodam-mode-pill" id="kodamModeChip" onclick="toggleKodamModeQuick()" title="Ganti Sumber Kodam">TEMPLATE</button>
+          </div>
+          <div class="f-text" id="textKodam">Pilih acak dari Template 15 Kodam atau Kreasi Robot AI!</div>
+        </div>
+      </div>
+
+      <div class="reading-footer-note">
+        ⚠️ Game hiburan &amp; tebakan AI saja, bukan ramalan sungguhan.
+      </div>
+    </div>
+
+    <!-- Dual Queue Preview -->
+    <div class="queue-strip" id="queueStrip">
+      <span class="q-empty">Antrean kosong • Kirim "Nama Zodiak" atau Gift untuk jalur langsung!</span>
+    </div>
+
+    <!-- Collapsible Minimal Host Controls Dock -->
+    <div class="bottom-dock" id="bottomDock">
+      <div class="dock-actions" id="dockActions">
+        <button class="dock-btn primary icon-only" id="btnToggleRun" onclick="toggleAutoRun()" title="Jeda / Mulai">⏸</button>
+        <button class="dock-btn icon-only" onclick="skipOrNext()" title="Next">⏭</button>
+        <button class="dock-btn gold" onclick="openModal('testModal')" title="Tes">🧪 Tes</button>
+        <button class="dock-btn icon-only" id="btnVoice" onclick="toggleVoice()" title="Suara AI">🔊</button>
+        <button class="dock-btn icon-only" onclick="openModal('settingsModal')" title="Pengaturan">⚙</button>
+      </div>
+      <button class="dock-toggle-btn" id="btnDockToggle" onclick="toggleDockCollapse()" title="Sembunyikan / Tampilkan Kontrol">^</button>
+    </div>
+    </div> <!-- /stage-safe-wrapper -->
+
+    <!-- Quick Test Modal -->
+    <div class="modal-backdrop" id="testModal">
+      <div class="modal-card">
+        <div class="modal-title">
+          <span>🧪 Tes Ramal Zodiak</span>
+          <button class="modal-close" onclick="closeModal('testModal')">×</button>
+        </div>
+        <div>
+          <label class="field-label" for="testName">Nama Penonton</label>
+          <input class="field-input" id="testName" type="text" placeholder="Contoh: Budi" value="Budi" maxlength="28">
+        </div>
+        <div>
+          <label class="field-label" for="testZodiac">Bintang Zodiak</label>
+          <select class="field-select" id="testZodiac"></select>
+        </div>
+        <div class="modal-row">
+          <button class="dock-btn" onclick="simulateEntry(false)">💬 Antrian</button>
+          <button class="dock-btn gold" onclick="simulateEntry(true)">🎁 VIP Gift</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-backdrop" id="settingsModal">
+      <div class="modal-card">
+        <div class="modal-title">
+          <span>⚙ Pengaturan Ramal Zodiak</span>
+          <button class="modal-close" onclick="closeModal('settingsModal')">×</button>
+        </div>
+        <div>
+          <label class="field-label" for="cfgTitle">Judul Ruangan</label>
+          <input class="field-input" id="cfgTitle" type="text" maxlength="28">
+        </div>
+        <div>
+          <label class="field-label" for="cfgMinCoins">Minimal Koin Jalur VIP Gift</label>
+          <input class="field-input" id="cfgMinCoins" type="number" min="1" max="10000" value="1">
+        </div>
+        <div>
+          <label class="field-label" for="cfgKodamMode">Sumber Kodam Pendamping</label>
+          <select class="field-select" id="cfgKodamMode">
+            <option value="template">📜 Daftar 15 Kodam (Template Firebase + Kosong)</option>
+            <option value="ai">🤖 Bebas Kreatif dari Robot AI</option>
+          </select>
+        </div>
+        <label class="toggle-row">
+          <span>Tampilkan Kartu Ramalan</span>
+          <input type="checkbox" id="cfgShowCardsAll" checked onchange="syncMasterCardToggle()">
+        </label>
+        <div class="card-checks-grid" id="cardChecksGrid">
+          <label class="card-check-pill"><span>💕 Asmara</span><input type="checkbox" id="cfgCardLove" checked></label>
+          <label class="card-check-pill"><span>💰 Rezeki</span><input type="checkbox" id="cfgCardMoney" checked></label>
+          <label class="card-check-pill"><span>💚 Kesehatan</span><input type="checkbox" id="cfgCardHealth" checked></label>
+          <label class="card-check-pill"><span>🐉 Kodam</span><input type="checkbox" id="cfgCardKodam" checked></label>
+        </div>
+        <label class="toggle-row">
+          <span>Bacakan dengan Suara Robot AI (TTS)</span>
+          <input type="checkbox" id="cfgSpeakTts" checked>
+        </label>
+        <label class="toggle-row">
+          <span>Otomatis Ambil Antrean Berikutnya</span>
+          <input type="checkbox" id="cfgAutoRun" checked>
+        </label>
+        <div class="modal-row">
+          <button class="dock-btn" onclick="clearQueues()">🗑 Bersihkan Antrean</button>
+          <button class="dock-btn primary" onclick="saveSettingsFromModal()">💾 Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/games/ramalzodiak.js?v=1798780458972"></script>
+</body>
+</html>

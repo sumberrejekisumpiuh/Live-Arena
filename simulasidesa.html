@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <script src="js/web_access_guard.js?v=1798780458972"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Simulasi Desa Nusantara - TikTok Live</title>
+  <script src="js/responsive_916_stage.js"></script>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js" defer></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #143624;
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b4332;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* ==================== TOP HUD ==================== */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      background: rgba(15, 35, 24, 0.84);
+      border-bottom: 1px solid rgba(74, 222, 128, 0.35);
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    #stage.hud-hidden .top-bar {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      flex-shrink: 0;
+    }
+
+    .conn-dot.online {
+      background: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+    }
+
+    .game-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: #dcfce7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .count-pill {
+      font-size: 9px;
+      font-weight: 800;
+      color: #fef08a;
+      background: rgba(21, 128, 61, 0.55);
+      border: 1px solid rgba(134, 239, 172, 0.45);
+      border-radius: 999px;
+      padding: 2px 7px;
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(20, 48, 34, 0.92);
+      color: #f0fdf4;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 5px 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.accent {
+      background: #15803d;
+      border-color: rgba(134, 239, 172, 0.65);
+      color: #ffffff;
+    }
+
+    #btnRestoreHud {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 19;
+      display: none;
+      opacity: 0.72;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(134, 239, 172, 0.45);
+      background: rgba(15, 35, 24, 0.8);
+      color: #dcfce7;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #stage.hud-hidden #btnRestoreHud {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ==================== COMPACT MISSION / EVENT BAR ==================== */
+    #missionHud {
+      position: absolute;
+      top: 40px;
+      left: 8px;
+      right: 8px;
+      z-index: 17;
+      padding: 5px 8px;
+      border-radius: 9px;
+      background: rgba(15, 35, 24, 0.84);
+      border: 1px solid rgba(134, 239, 172, 0.42);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    #missionHud.hidden-by-setting,
+    #stage.hud-hidden #missionHud {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+
+    #missionHud.urgent {
+      background: rgba(127, 29, 29, 0.90);
+      border-color: rgba(252, 165, 165, 0.85);
+    }
+
+    #missionHud.festive {
+      background: rgba(113, 63, 18, 0.88);
+      border-color: rgba(253, 224, 71, 0.85);
+    }
+
+    .mission-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #f0fdf4;
+    }
+
+    .mission-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .mission-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .mini-chip {
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fef08a;
+    }
+
+    .mini-chip.like-chip {
+      color: #fecdd3;
+      border-color: rgba(251, 113, 133, 0.5);
+    }
+
+    .mission-bar-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.65);
+      overflow: hidden;
+    }
+
+    .mission-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #facc15);
+      transition: width 0.25s ease;
+    }
+
+    #missionHud.urgent .mission-bar-fill {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+    }
+
+    /* ==================== TOP SUB-ROW: TOP WARGA + KETUA RT ==================== */
+    #hudSubRow {
+      position: absolute;
+      top: 82px;
+      left: 8px;
+      right: 8px;
+      z-index: 16;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #stage.hud-hidden #hudSubRow {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+
+    /* ==================== MINI LEADERBOARD WIDGET ==================== */
+    #leaderHud {
+      width: 128px;
+      max-width: 132px;
+      flex-shrink: 0;
+      padding: 4px 7px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.76);
+      border: 1px solid rgba(250, 204, 21, 0.42);
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #leaderHud.hidden-by-setting {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+
+    .leader-head {
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #fde047;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .leader-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 8.2px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .leader-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 82px;
+    }
+
+    .leader-pts {
+      color: #86efac;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* ==================== KETUA RT WINGED PORTRAIT (TOP-CENTER RIGHT OF TOP WARGA) ==================== */
+    #ketuaRtHud {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      margin-left: 2px;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #ketuaRtHud.hidden-by-setting {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+
+    .ketua-rt-label {
+      font-size: 8.5px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #fef08a;
+      background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+      border: 1.2px solid #fde047;
+      border-radius: 999px;
+      padding: 1.5px 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .ketua-rt-emblem {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: -1px;
+    }
+
+    .ketua-wing {
+      width: 32px;
+      height: 30px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+    }
+
+    .ketua-wing.left {
+      margin-right: -7px;
+      z-index: 1;
+    }
+
+    .ketua-wing.right {
+      margin-left: -7px;
+      transform: scaleX(-1);
+      z-index: 1;
+    }
+
+    .ketua-avatar-ring {
+      position: relative;
+      z-index: 2;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2.5px solid #fde047;
+      background: radial-gradient(circle at 30% 30%, #f59e0b, #78350f);
+      box-shadow: 0 0 0 2px #78350f, 0 0 12px rgba(250, 204, 21, 0.62), 0 3px 8px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ketua-avatar-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: none;
+    }
+
+    .ketua-avatar-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .ketua-rt-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(250, 204, 21, 0.58);
+      max-width: 122px;
+      margin-top: -3px;
+      position: relative;
+      z-index: 3;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+
+    .ketua-rt-name {
+      font-size: 8.2px;
+      font-weight: 800;
+      color: #fef9c3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 72px;
+    }
+
+    .ketua-rt-pts {
+      font-size: 8px;
+      font-weight: 900;
+      color: #86efac;
+      flex-shrink: 0;
+    }
+
+    /* ==================== EVENT TOAST BANNER ==================== */
+    #villageBanner {
+      position: absolute;
+      top: 164px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 18;
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(250, 204, 21, 0.8);
+      color: #fef9c3;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      max-width: 90%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #villageBanner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ==================== QUICK CHAT HINT PILL ==================== */
+    .hint-pill {
+      position: absolute;
+      left: 10px;
+      bottom: 12px;
+      z-index: 18;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 35, 24, 0.78);
+      border: 1px solid rgba(134, 239, 172, 0.35);
+      color: #dcfce7;
+      font-size: 9px;
+      font-weight: 700;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    #stage.hud-hidden .hint-pill {
+      opacity: 0;
+    }
+
+    /* ==================== SETTINGS DRAWER ==================== */
+    #drawerBackdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(2, 6, 23, 0.56);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    #drawerBackdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .settings-drawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(300px, 86%);
+      z-index: 31;
+      background: #0f1f18;
+      border-left: 1px solid rgba(74, 222, 128, 0.35);
+      transform: translateX(100%);
+      transition: transform 0.24s ease;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .settings-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(21, 128, 61, 0.25);
+      border-bottom: 1px solid rgba(74, 222, 128, 0.25);
+    }
+
+    .drawer-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #dcfce7;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .drawer-footer {
+      flex-shrink: 0;
+      padding: 10px 12px;
+      background: rgba(15, 35, 24, 0.96);
+      border-top: 1px solid rgba(74, 222, 128, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .action-btn.save-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      border: 1.5px solid #86efac;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 9px 12px;
+      box-shadow: 0 3px 10px rgba(22, 163, 74, 0.35);
+    }
+
+    .action-btn.save-btn.saved {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      border-color: #7dd3fc;
+    }
+
+    .save-status {
+      font-size: 9.5px;
+      color: #86efac;
+      text-align: center;
+      min-height: 13px;
+      font-weight: 700;
+    }
+
+    .sub-slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .sub-slider-row strong {
+      color: #fef08a;
+      font-size: 10.5px;
+    }
+
+    .sec-card {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sec-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #86efac;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      font-size: 11px;
+      outline: none;
+    }
+
+    .stepper-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      flex-shrink: 0;
+    }
+
+    .stepper-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.98);
+      color: #f8fafc;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .stepper-btn:active {
+      transform: scale(0.92);
+      background: #16a34a;
+      border-color: #4ade80;
+      color: #fff;
+    }
+
+    .stepper-val {
+      min-width: 54px;
+      padding: 0 4px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fde047;
+      white-space: nowrap;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(30, 41, 59, 0.95);
+      color: #f8fafc;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 8px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .action-btn.primary {
+      background: #16a34a;
+      border-color: #4ade80;
+      color: #fff;
+    }
+
+    .action-btn.gold {
+      background: #ca8a04;
+      border-color: #fde047;
+      color: #fff;
+    }
+
+    .action-btn.danger {
+      background: #b91c1c;
+      border-color: #f87171;
+      color: #fff;
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .toggle-switch {
+      width: 34px;
+      height: 18px;
+      accent-color: #22c55e;
+      cursor: pointer;
+    }
+
+    .hint-text {
+      font-size: 9.5px;
+      line-height: 1.35;
+      color: #94a3b8;
+    }
+
+    .gift-rule-box {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 9px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .gift-picker-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .gift-picker-btn:active {
+      transform: scale(0.98);
+    }
+
+    .gift-picker-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .gift-picker-thumb {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+    }
+
+    .gift-picker-meta {
+      font-size: 9.5px;
+      color: #fde047;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .gift-picker-grid {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      padding: 6px;
+      border-radius: 8px;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .gift-picker-grid.open {
+      display: grid;
+    }
+
+    .gift-pick-item {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(30, 41, 59, 0.75);
+      border-radius: 7px;
+      padding: 5px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      color: #e2e8f0;
+      font-size: 8.5px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .gift-pick-item img {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+    }
+
+    .gift-pick-item.selected {
+      border-color: #facc15;
+      background: rgba(202, 138, 4, 0.32);
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.55);
+    }
+
+    .btn-gift-icon {
+      width: 15px;
+      height: 15px;
+      object-fit: contain;
+      vertical-align: -3px;
+      margin-right: 3px;
+    }
+
+    .coin-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .coin-num-input {
+      width: 74px;
+      padding: 4px 7px;
+      border-radius: 7px;
+      border: 1px solid rgba(250, 204, 21, 0.42);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fef08a;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: right;
+      outline: none;
+    }
+
+    .coin-num-input:focus {
+      border-color: #4ade80;
+    }
+
+    .gift-coin-badge {
+      font-size: 15px;
+      line-height: 1;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- TOP HUD -->
+    <div class="top-bar">
+      <div class="title-group">
+        <span id="connDot" class="conn-dot"></span>
+        <span class="game-title">🏡 Simulasi Desa</span>
+        <span id="villagerCountPill" class="count-pill">👥 0 Warga</span>
+      </div>
+      <div class="top-actions">
+        <button id="btnCycleTime" class="hud-btn" title="Ganti Waktu">☀️</button>
+        <button id="btnSettings" class="hud-btn accent">⚙️ Atur</button>
+        <button id="btnHideHud" class="hud-btn" title="Sembunyikan HUD">👁️</button>
+      </div>
+    </div>
+
+    <button id="btnRestoreHud" title="Tampilkan HUD">⚙️ HUD</button>
+
+    <!-- COMPACT MISSION & LIKE SPIRIT BAR -->
+    <div id="missionHud">
+      <div class="mission-top">
+        <span id="missionTitle" class="mission-title">🌾 Misi Panen Padi • Desa Lv.1 Asri</span>
+        <div class="mission-right">
+          <span id="missionMeta" class="mini-chip">0/12</span>
+          <span id="likeSpiritBadge" class="mini-chip like-chip">❤️ 0/100</span>
+        </div>
+      </div>
+      <div class="mission-bar-track">
+        <div id="missionFill" class="mission-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- TOP SUB-ROW: MINI LEADERBOARD + KETUA RT WINGED PORTRAIT -->
+    <div id="hudSubRow">
+      <div id="leaderHud">
+        <div class="leader-head"><span>🏆 Top Warga</span><span id="desaLevelChip">Lv.1</span></div>
+        <div id="leaderList"></div>
+      </div>
+
+      <div id="ketuaRtHud" aria-label="Ketua RT">
+        <div class="ketua-rt-label">👑 Ketua RT</div>
+        <div class="ketua-rt-emblem">
+          <svg class="ketua-wing left" viewBox="0 0 42 38" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="rtWingGoldL" x1="0" y1="0" x2="42" y2="38" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="52%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#92400e"/>
+              </linearGradient>
+            </defs>
+            <path d="M40 20C32 10 19 4 3 4C7 10 13 14 21 16C13 15 6 14 1 12C6 18 13 21 22 22C14 22 8 22 4 21C9 26 16 28 24 27C18 29 13 30 9 30C16 34 28 33 40 26Z" fill="url(#rtWingGoldL)" stroke="#78350f" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M36 19C29 13 20 9 10 8" stroke="#fef9c3" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+            <path d="M35 23C27 20 18 18 11 17" stroke="#fef9c3" stroke-width="1" stroke-linecap="round" opacity="0.72"/>
+          </svg>
+          <div class="ketua-avatar-ring">
+            <img id="ketuaRtAvatarImg" alt="Foto Profil Ketua RT" referrerpolicy="no-referrer" />
+            <div id="ketuaRtAvatarFallback" class="ketua-avatar-fallback">RT</div>
+          </div>
+          <svg class="ketua-wing right" viewBox="0 0 42 38" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="rtWingGoldR" x1="0" y1="0" x2="42" y2="38" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="52%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#92400e"/>
+              </linearGradient>
+            </defs>
+            <path d="M40 20C32 10 19 4 3 4C7 10 13 14 21 16C13 15 6 14 1 12C6 18 13 21 22 22C14 22 8 22 4 21C9 26 16 28 24 27C18 29 13 30 9 30C16 34 28 33 40 26Z" fill="url(#rtWingGoldR)" stroke="#78350f" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M36 19C29 13 20 9 10 8" stroke="#fef9c3" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+            <path d="M35 23C27 20 18 18 11 17" stroke="#fef9c3" stroke-width="1" stroke-linecap="round" opacity="0.72"/>
+          </svg>
+        </div>
+        <div class="ketua-rt-meta">
+          <span id="ketuaRtName" class="ketua-rt-name">Menunggu...</span>
+          <span id="ketuaRtPts" class="ketua-rt-pts">0 PT</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="villageBanner" aria-live="polite"></div>
+
+    <div id="hintPill" class="hint-pill">💬 Ketik: musholla (berlindung 10d) / kapal / becak / motor / mancing • ❤️ Tap-Tap = Lawan!</div>
+
+    <!-- SETTINGS DRAWER -->
+    <div id="drawerBackdrop"></div>
+    <aside id="settingsDrawer" class="settings-drawer">
+      <div class="drawer-header">
+        <span class="drawer-title">🏡 Pengaturan Simulasi Desa</span>
+        <button id="btnCloseDrawer" class="hud-btn">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="sec-card">
+          <div class="sec-title">Koneksi Live TikTok</div>
+          <input id="inpRoom" type="text" class="text-input" placeholder="Username TikTok (tanpa @)..." />
+          <button id="btnConnectRoom" class="action-btn primary">🔌 Hubungkan Room Live</button>
+          <div id="connStatusText" class="hint-text">Menunggu koneksi atau event dari aplikasi...</div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">🎮 Mode Interaktif Live</div>
+          <div class="field-row">
+            <span>Pilih Mode</span>
+            <select id="selGameMode" class="select-input" style="width: 152px;">
+              <option value="all" selected>🌟 Lengkap (Semua)</option>
+              <option value="santai">🏡 Santai (Bebas)</option>
+              <option value="gotong_royong">🌾 Misi Gotong Royong</option>
+              <option value="lomba_mancing">🎣 Lomba Mancing</option>
+              <option value="ronda_horor">👻 Ronda &amp; Event Darurat</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <span>❤️ Trigger Like &amp; Follow</span>
+            <input id="chkLikeFollowTrigger" type="checkbox" class="toggle-switch" checked />
+          </div>
+          <div class="field-row">
+            <span>🎁 Gift Bertingkat &amp; Sultan</span>
+            <input id="chkGiftSpecial" type="checkbox" class="toggle-switch" checked />
+          </div>
+          <div class="field-row">
+            <span>👻 Kuntilanak Malam (Kejar Warga)</span>
+            <input id="chkHorrorNight" type="checkbox" class="toggle-switch" checked />
+          </div>
+          <div class="field-row">
+            <span>🎯 Bar Misi &amp; Event Layar</span>
+            <input id="chkShowMissionBar" type="checkbox" class="toggle-switch" checked />
+          </div>
+          <div class="field-row">
+            <span>🏆 Papan Peringkat &amp; Gelar</span>
+            <input id="chkShowLeaderboard" type="checkbox" class="toggle-switch" checked />
+          </div>
+          <div class="field-row">
+            <span>Target Like Kembang Api</span>
+            <div class="stepper-ctrl" data-stepper="likeGoal">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblLikeGoal" class="stepper-val">100 ❤️</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">⚔️ Aturan Gift Senjata &amp; Survival</div>
+          <div class="field-row">
+            <span>Aktifkan Pertarungan &amp; Kuburan</span>
+            <input id="chkCombatEnabled" type="checkbox" class="toggle-switch" checked />
+          </div>
+          <div class="field-row">
+            <span>❤️ Point Awal Warga Baru</span>
+            <div class="stepper-ctrl" data-stepper="startPoints">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblStartPoints" class="stepper-val">100 pt</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span>👻 Maks. Kuntilanak Aktif</span>
+            <div class="stepper-ctrl" data-stepper="maxGhosts">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblMaxGhosts" class="stepper-val">2 👻</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span>🐄 Maks. Sapi Kabur</span>
+            <div class="stepper-ctrl" data-stepper="maxRunaways">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblMaxRunaways" class="stepper-val">2 🐄</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span>🕌 Durasi Berlindung Musholla</span>
+            <div class="stepper-ctrl" data-stepper="mushollaSec">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblMushollaSec" class="stepper-val">10 dtk</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span>🛡️ Damage Tap-Tap Lawan</span>
+            <div class="stepper-ctrl" data-stepper="tapDmg">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblTapDmg" class="stepper-val">12 DMG</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+
+          <!-- Weapon 1: Shoot -->
+          <div class="gift-rule-box">
+            <div class="field-row">
+              <span>🔫 Gift Tembak Musuh</span>
+            </div>
+            <button id="btnPickGiftShoot" type="button" class="gift-picker-btn">
+              <span class="gift-picker-left">
+                <img id="imgGiftShoot" class="gift-picker-thumb" src="img/tiktokgift/mawar.png" alt="Mawar" />
+                <span id="txtGiftShoot">Mawar</span>
+              </span>
+              <span class="gift-picker-meta">Ganti Ikon ▾</span>
+            </button>
+            <div id="pickerGridShoot" class="gift-picker-grid"></div>
+            <div class="field-row">
+              <span>Damage / Tembakan</span>
+              <div class="stepper-ctrl" data-stepper="shootDmg">
+                <button type="button" class="stepper-btn" data-delta="-1">−</button>
+                <span id="lblShootDmg" class="stepper-val">28 DMG</span>
+                <button type="button" class="stepper-btn" data-delta="1">+</button>
+              </div>
+            </div>
+            <div class="field-row">
+              <span>Jumlah Tembakan</span>
+              <div class="stepper-ctrl" data-stepper="shootShots">
+                <button type="button" class="stepper-btn" data-delta="-1">−</button>
+                <span id="lblShootCount" class="stepper-val">5x</span>
+                <button type="button" class="stepper-btn" data-delta="1">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weapon 2: Rocket -->
+          <div class="gift-rule-box">
+            <div class="field-row">
+              <span>🚀 Gift Roket Udara</span>
+            </div>
+            <button id="btnPickGiftRocket" type="button" class="gift-picker-btn">
+              <span class="gift-picker-left">
+                <img id="imgGiftRocket" class="gift-picker-thumb" src="img/tiktokgift/fingerheart.png" alt="Finger Heart" />
+                <span id="txtGiftRocket">Finger Heart</span>
+              </span>
+              <span class="gift-picker-meta">Ganti Ikon ▾</span>
+            </button>
+            <div id="pickerGridRocket" class="gift-picker-grid"></div>
+            <div class="field-row">
+              <span>Damage / Roket</span>
+              <div class="stepper-ctrl" data-stepper="rocketDmg">
+                <button type="button" class="stepper-btn" data-delta="-1">−</button>
+                <span id="lblRocketDmg" class="stepper-val">55 DMG</span>
+                <button type="button" class="stepper-btn" data-delta="1">+</button>
+              </div>
+            </div>
+            <div class="field-row">
+              <span>Jumlah Roket</span>
+              <div class="stepper-ctrl" data-stepper="rocketCount">
+                <button type="button" class="stepper-btn" data-delta="-1">−</button>
+                <span id="lblRocketCount" class="stepper-val">2x</span>
+                <button type="button" class="stepper-btn" data-delta="1">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weapon 3: Lightning -->
+          <div class="gift-rule-box">
+            <div class="field-row">
+              <span>⚡ Gift Petir Dahsyat</span>
+            </div>
+            <button id="btnPickGiftLightning" type="button" class="gift-picker-btn">
+              <span class="gift-picker-left">
+                <img id="imgGiftLightning" class="gift-picker-thumb" src="img/tiktokgift/donat.png" alt="Donat" />
+                <span id="txtGiftLightning">Donat</span>
+              </span>
+              <span class="gift-picker-meta">Ganti Ikon ▾</span>
+            </button>
+            <div id="pickerGridLightning" class="gift-picker-grid"></div>
+            <div class="field-row">
+              <span>Damage / Petir</span>
+              <div class="stepper-ctrl" data-stepper="lightningDmg">
+                <button type="button" class="stepper-btn" data-delta="-1">−</button>
+                <span id="lblLightningDmg" class="stepper-val">85 DMG</span>
+                <button type="button" class="stepper-btn" data-delta="1">+</button>
+              </div>
+            </div>
+            <div class="field-row">
+              <span>Jumlah Sambaran Petir</span>
+              <div class="stepper-ctrl" data-stepper="lightningCount">
+                <button type="button" class="stepper-btn" data-delta="-1">−</button>
+                <span id="lblLightningCount" class="stepper-val">2x</span>
+                <button type="button" class="stepper-btn" data-delta="1">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hint-text">
+            Pilih ikon gift TikTok di atas &amp; atur damage serta jumlah tembakan, roket, dan petir dengan tombol − / +! Klik <b>Simpan Pengaturan</b> di bawah agar tersimpan permanen.
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">🛡️ Trigger Hadiah Ternak Penjaga</div>
+          <div class="field-row">
+            <span>Aktifkan Hadiah Ternak Penjaga</span>
+            <input id="chkGuardianGiftEnabled" type="checkbox" class="toggle-switch" checked />
+          </div>
+          <div class="field-row">
+            <span>Target Perlindungan</span>
+            <select id="selGuardianProtectMode" class="select-input" style="width: 158px;">
+              <option value="all" selected>🛡️ Semua Warga</option>
+              <option value="owner">👤 Pemilik Saja</option>
+            </select>
+          </div>
+
+          <!-- Guardian 1: Kambing (Default 10 Koin) -->
+          <div class="gift-rule-box">
+            <div class="field-row">
+              <span>🛡️🐐 Ternak Penjaga Kambing</span>
+              <strong id="lblGuardianGoatSummary">≥ 10 Koin</strong>
+            </div>
+            <div class="field-row">
+              <span>Min. Koin Gift</span>
+              <div class="stepper-ctrl">
+                <button id="btnStepGoatCoinMinus" type="button" class="stepper-btn">−</button>
+                <input id="inpGuardianGoatCoin" type="number" min="1" max="100000" step="1" value="10" class="coin-num-input" style="width:54px;border:none;background:transparent;text-align:center;padding:2px;" />
+                <button id="btnStepGoatCoinPlus" type="button" class="stepper-btn">+</button>
+              </div>
+            </div>
+            <button id="btnPickGiftGuardianGoat" type="button" class="gift-picker-btn">
+              <span class="gift-picker-left">
+                <span id="badgeGiftGuardianGoat" class="gift-coin-badge">🪙</span>
+                <img id="imgGiftGuardianGoat" class="gift-picker-thumb" src="img/tiktokgift/rose.png" alt="Kambing" style="display:none;" />
+                <span id="txtGiftGuardianGoat">Semua Gift (≥ 10 🪙)</span>
+              </span>
+              <span class="gift-picker-meta">Atur Trigger ▾</span>
+            </button>
+            <div id="pickerGridGuardianGoat" class="gift-picker-grid"></div>
+          </div>
+
+          <!-- Guardian 2: Sapi (Default 30 Koin) -->
+          <div class="gift-rule-box">
+            <div class="field-row">
+              <span>🛡️🐄 Ternak Penjaga Sapi</span>
+              <strong id="lblGuardianCowSummary">≥ 30 Koin</strong>
+            </div>
+            <div class="field-row">
+              <span>Min. Koin Gift</span>
+              <div class="stepper-ctrl">
+                <button id="btnStepCowCoinMinus" type="button" class="stepper-btn">−</button>
+                <input id="inpGuardianCowCoin" type="number" min="1" max="100000" step="1" value="30" class="coin-num-input" style="width:54px;border:none;background:transparent;text-align:center;padding:2px;" />
+                <button id="btnStepCowCoinPlus" type="button" class="stepper-btn">+</button>
+              </div>
+            </div>
+            <button id="btnPickGiftGuardianCow" type="button" class="gift-picker-btn">
+              <span class="gift-picker-left">
+                <span id="badgeGiftGuardianCow" class="gift-coin-badge">🪙</span>
+                <img id="imgGiftGuardianCow" class="gift-picker-thumb" src="img/tiktokgift/donat.png" alt="Sapi" style="display:none;" />
+                <span id="txtGiftGuardianCow">Semua Gift (≥ 30 🪙)</span>
+              </span>
+              <span class="gift-picker-meta">Atur Trigger ▾</span>
+            </button>
+            <div id="pickerGridGuardianCow" class="gift-picker-grid"></div>
+          </div>
+
+          <!-- Guardian 3: Singa (Default 100 Koin) -->
+          <div class="gift-rule-box">
+            <div class="field-row">
+              <span>🛡️🦁 Ternak Penjaga Singa</span>
+              <strong id="lblGuardianLionSummary">≥ 100 Koin</strong>
+            </div>
+            <div class="field-row">
+              <span>Min. Koin Gift</span>
+              <div class="stepper-ctrl">
+                <button id="btnStepLionCoinMinus" type="button" class="stepper-btn">−</button>
+                <input id="inpGuardianLionCoin" type="number" min="1" max="100000" step="1" value="100" class="coin-num-input" style="width:54px;border:none;background:transparent;text-align:center;padding:2px;" />
+                <button id="btnStepLionCoinPlus" type="button" class="stepper-btn">+</button>
+              </div>
+            </div>
+            <button id="btnPickGiftGuardianLion" type="button" class="gift-picker-btn">
+              <span class="gift-picker-left">
+                <span id="badgeGiftGuardianLion" class="gift-coin-badge">🪙</span>
+                <img id="imgGiftGuardianLion" class="gift-picker-thumb" src="img/tiktokgift/Confetti.png" alt="Singa" style="display:none;" />
+                <span id="txtGiftGuardianLion">Semua Gift (≥ 100 🪙)</span>
+              </span>
+              <span class="gift-picker-meta">Atur Trigger ▾</span>
+            </button>
+            <div id="pickerGridGuardianLion" class="gift-picker-grid"></div>
+          </div>
+
+          <div class="hint-text">
+            Default: Gift <b>≥ 10 koin</b> = <b>Kambing 🛡️🐐</b>, <b>≥ 30 koin</b> = <b>Sapi 🛡️🐄</b>, <b>≥ 100 koin</b> = <b>Singa 🛡️🦁</b>. Pilih <b>👤 Pemilik Saja</b> agar ternak penjaga mengabaikan serangan ke warga lain &amp; fokus mengawal pemberi hadiahnya saja!
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">Suasana &amp; Peta Desa</div>
+          <div class="field-row">
+            <span>Waktu Desa</span>
+            <select id="selTimeOfDay" class="select-input" style="width: 135px;">
+              <option value="auto">🔄 Auto Siklus</option>
+              <option value="morning" selected>☀️ Pagi Cerah</option>
+              <option value="afternoon">🌤️ Siang Terik</option>
+              <option value="sunset">🌅 Sore Senja</option>
+              <option value="night">🌙 Malam Horor</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <span>Tampilkan Label Lokasi</span>
+            <input id="chkShowLabels" type="checkbox" class="toggle-switch" checked />
+          </div>
+          <div class="field-row">
+            <span>Warga Demo Awal (saat sepi)</span>
+            <input id="chkDemoVillagers" type="checkbox" class="toggle-switch" checked />
+          </div>
+          <div class="field-row">
+            <span>⚡ Mode Ringan Live (30 FPS + Hemat GPU)</span>
+            <input id="chkLiveLiteMode" type="checkbox" class="toggle-switch" checked />
+          </div>
+          <div class="hint-text">
+            Aktifkan <b>Mode Ringan Live</b> saat live TikTok (Mode Langsung / RTMP) agar FPS pas 30 FPS stabil &amp; GPU lebih ringan sehingga layar penonton tidak patah-patah.
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">Warga, Ternak &amp; Bubble Kapsul</div>
+          <div class="field-row">
+            <span>Maks. Warga di Desa</span>
+            <div class="stepper-ctrl" data-stepper="maxVillagers">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblMaxVillagers" class="stepper-val">35</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span>Ukuran Warga &amp; Foto</span>
+            <div class="stepper-ctrl" data-stepper="charScale">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblCharScale" class="stepper-val">1.00x</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span>🐄 Ukuran Ternak Sapi</span>
+            <div class="stepper-ctrl" data-stepper="cowScale">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblCowScale" class="stepper-val">1.00x</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span>🐐 Ukuran Ternak Kambing</span>
+            <div class="stepper-ctrl" data-stepper="goatScale">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblGoatScale" class="stepper-val">1.00x</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span>🦁 Ukuran Singa Penjaga</span>
+            <div class="stepper-ctrl" data-stepper="lionScale">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblLionScale" class="stepper-val">1.00x</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span>Durasi Bubble Komentar</span>
+            <div class="stepper-ctrl" data-stepper="bubbleSec">
+              <button type="button" class="stepper-btn" data-delta="-1">−</button>
+              <span id="lblBubbleSec" class="stepper-val">7 dtk</span>
+              <button type="button" class="stepper-btn" data-delta="1">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">Uji Coba Simulasi, Senjata &amp; Kendaraan</div>
+          <div class="btn-grid">
+            <button id="btnTestJoin" class="action-btn primary">👋 + Join</button>
+            <button id="btnTestChat" class="action-btn">💬 Komentar</button>
+            <button id="btnTestLike" class="action-btn">❤️ Tap-Tap Lawan</button>
+            <button id="btnTestFollow" class="action-btn">🌟 Follow</button>
+            <button id="btnTestGiftShoot" class="action-btn gold">🌹 Mawar (Tembak)</button>
+            <button id="btnTestGiftRocket" class="action-btn gold">🚀 Finger Heart</button>
+            <button id="btnTestGiftLightning" class="action-btn gold">⚡ Donat (Petir)</button>
+            <button id="btnTestGift" class="action-btn gold">👑 Gift Sultan</button>
+            <button id="btnTestGuardianGoat" class="action-btn primary">🐐 Test Kambing (10🪙)</button>
+            <button id="btnTestGuardianCow" class="action-btn gold">🐄 Test Sapi (30🪙)</button>
+            <button id="btnTestGuardianLion" class="action-btn gold" style="background:#b45309;border-color:#fbbf24;">🦁 Test Singa (100🪙)</button>
+            <button id="btnTestRunaway" class="action-btn danger">🐄 + Sapi Kabur</button>
+            <button id="btnTestHorror" class="action-btn" style="background:#312e81;border-color:#a5b4fc;">👻 + Kuntilanak</button>
+            <button id="btnTestMusholla" class="action-btn primary">🕌 Berlindung Musholla</button>
+            <button id="btnTestBecak" class="action-btn">🛺 Becak + Pnmpg</button>
+            <button id="btnTestMotor" class="action-btn">🛵 Naik Motor</button>
+            <button id="btnTestBoat" class="action-btn primary">⛵ Naik Kapal</button>
+            <button id="btnTestBike" class="action-btn">🚲 Gowes</button>
+            <button id="btnTestFishing" class="action-btn primary">🎣 Lomba Ikan</button>
+            <button id="btnResetVillage" class="action-btn danger">🧹 Reset Desa</button>
+          </div>
+          <div class="hint-text">
+            Tip Live: Ketik <b>musholla</b> untuk masuk berlindung 10 detik (hantu &amp; sapi menjauh!), atau ketik <b>kapal</b>, <b>becak</b>, <b>motor</b>, <b>sepeda</b>, <b>mancing</b>, <b>sawah</b>, <b>ronda</b>. Tap Like untuk melawan!
+          </div>
+        </div>
+      </div>
+      <div class="drawer-footer">
+        <button id="btnSaveSettings" type="button" class="action-btn save-btn">💾 Simpan Pengaturan</button>
+        <div id="saveStatusText" class="save-status">Pengaturan otomatis dimuat saat game dibuka</div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="js/games/simulasidesa.js?v=1798780458972"></script>
+</body>
+</html>

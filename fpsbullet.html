@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <script src="js/web_access_guard.js?v=1798780458972"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FPS BULLET ART</title>
+  <script src="js/responsive_916_stage.js"></script>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js" defer></script>
+  <style>
+    /* Bundled offline Google Fonts for crisp, legible Bullet Art typography */
+    @font-face {
+      font-family: 'BulletAnton';
+      src: url('fonts/anton.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'BulletMarker';
+      src: url('fonts/permanent_marker.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'BulletBrush';
+      src: url('fonts/caveat_brush.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'BulletBangers';
+      src: url('fonts/bangers.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'BulletSlab';
+      src: url('fonts/patua_one.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1022;
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+      color: #ffffff;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1022;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* ==================== TOP HUD BAR ==================== */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      background: linear-gradient(180deg, rgba(12, 14, 24, 0.92) 0%, rgba(20, 22, 34, 0.76) 100%);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.42);
+      backdrop-filter: blur(6px);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    #stage.hud-hidden .top-bar {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+      flex-shrink: 0;
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+
+    .conn-dot.online {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .game-title {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      color: #fef3c7;
+      text-shadow: 0 1px 4px rgba(245, 158, 11, 0.75);
+      white-space: nowrap;
+    }
+
+    .ratio-pill {
+      font-size: 9px;
+      font-weight: 800;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.24);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      border-radius: 5px;
+      padding: 1px 5px;
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(30, 34, 50, 0.85);
+      color: #f8fafc;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.94);
+    }
+
+    .hud-btn.accent {
+      background: linear-gradient(135deg, #d97706, #dc2626);
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+
+    /* Contributor Badge */
+    .contributor-box {
+      position: absolute;
+      top: 44px;
+      right: 10px;
+      z-index: 15;
+      text-align: right;
+      pointer-events: none;
+      background: rgba(12, 16, 28, 0.58);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      border-radius: 8px;
+      padding: 4px 8px;
+      backdrop-filter: blur(4px);
+      transition: top 0.25s ease;
+    }
+
+    #stage.hud-hidden .contributor-box {
+      top: 10px;
+    }
+
+    .contrib-label {
+      font-size: 10px;
+      font-weight: 900;
+      color: #fde68a;
+      letter-spacing: 0.4px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    }
+
+    .contrib-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Floating Restore Gear */
+    .floating-gear {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 25;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(251, 191, 36, 0.7);
+      background: rgba(15, 18, 30, 0.78);
+      color: #f8fafc;
+      font-size: 15px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(5px);
+    }
+
+    #stage.hud-hidden .floating-gear {
+      display: inline-flex;
+    }
+
+    /* Quick Manual Next-Wall Button (Top-Right, right beside the overhead lamp) */
+    .quick-next-wall-btn {
+      position: absolute;
+      top: max(88px, calc(21.5% - 24px));
+      right: 10px;
+      z-index: 26;
+      min-width: 42px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(251, 191, 36, 0.78);
+      background: linear-gradient(135deg, rgba(18, 20, 34, 0.86), rgba(146, 64, 14, 0.78));
+      color: #fef3c7;
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.48), 0 0 10px rgba(245, 158, 11, 0.34);
+      transition: transform 0.12s ease, top 0.25s ease, background 0.15s ease;
+    }
+
+    .quick-next-wall-btn:active {
+      transform: scale(0.92);
+      background: linear-gradient(135deg, #d97706, #dc2626);
+    }
+
+    #stage.hud-hidden .quick-next-wall-btn {
+      top: max(54px, calc(21.5% - 24px));
+    }
+
+    /* ==================== SETTINGS DRAWER ==================== */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 8, 18, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .settings-drawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(306px, 88%);
+      z-index: 45;
+      background: linear-gradient(180deg, #161822 0%, #0d0f17 100%);
+      border-left: 1.5px solid rgba(245, 158, 11, 0.48);
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .settings-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(217, 119, 6, 0.22);
+      border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .drawer-header h3 {
+      font-size: 13px;
+      font-weight: 900;
+      color: #fde68a;
+      letter-spacing: 0.4px;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-section {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #fbbf24;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(36, 40, 56, 0.92);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .action-btn:active {
+      transform: scale(0.95);
+    }
+
+    .action-btn.amber {
+      background: linear-gradient(135deg, #d97706, #ea580c);
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+
+    .action-btn.pink {
+      background: linear-gradient(135deg, #ec4899, #9333ea);
+      border-color: rgba(244, 114, 182, 0.6);
+    }
+
+    .action-btn.cyan {
+      background: linear-gradient(135deg, #0891b2, #2563eb);
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    .action-btn.gold {
+      background: linear-gradient(135deg, #b45309, #f59e0b);
+      border-color: rgba(254, 240, 138, 0.7);
+    }
+
+    .action-btn.danger {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border-color: rgba(248, 113, 113, 0.55);
+    }
+
+    .action-btn.save-settings {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: rgba(110, 231, 183, 0.75);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .action-btn.save-settings.saved {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+    }
+
+    /* Dynamic Bullet Text Font Picker Cards */
+    .font-picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .font-option-btn {
+      appearance: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: rgba(24, 28, 42, 0.88);
+      color: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .font-option-btn:active {
+      transform: scale(0.97);
+    }
+
+    .font-option-btn.active {
+      border-color: #fbbf24;
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.30), rgba(180, 83, 9, 0.22));
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.28);
+    }
+
+    .font-option-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .font-option-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fef3c7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .font-option-desc {
+      font-size: 9.5px;
+      color: #94a3b8;
+    }
+
+    .font-option-preview {
+      font-size: 15px;
+      color: #ffffff;
+      letter-spacing: 0.8px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(10, 12, 20, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .font-option-btn.active .font-option-preview {
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+
+    .action-btn.full {
+      grid-column: 1 / -1;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .toggle-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: #f59e0b;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(10, 14, 24, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      border-radius: 7px;
+      padding: 7px 9px;
+      color: #fff;
+      font-size: 11.5px;
+      outline: none;
+    }
+
+    .fps-gift-rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .fps-gift-rule-card {
+      background: rgba(10, 12, 20, 0.82);
+      border: 1px solid rgba(251, 191, 36, 0.30);
+      border-radius: 8px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .fps-gift-rule-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .fps-rule-input, .fps-rule-num, .fps-rule-select {
+      background: rgba(8, 10, 18, 0.96);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 6px;
+      color: #f8fafc;
+      font-size: 11px;
+      padding: 5px 6px;
+      outline: none;
+    }
+
+    .fps-rule-input { flex: 1; min-width: 0; }
+    .fps-rule-num { width: 52px; text-align: center; font-weight: 800; color: #facc15; }
+    .fps-rule-select { flex: 1; min-width: 0; font-weight: 700; }
+    .fps-rule-mini-btn {
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toast {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 35;
+      background: rgba(15, 18, 28, 0.94);
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Compact Top Bar -->
+    <div class="top-bar" id="topBar">
+      <div class="title-group">
+        <span class="conn-dot" id="connDot"></span>
+        <span class="game-title">FPS BULLET ART</span>
+        <span class="ratio-pill">LIVE AMMO</span>
+      </div>
+      <div class="top-actions">
+        <button class="hud-btn" id="btnHideBar" title="Sembunyikan Top Bar">👁️ Sembunyikan</button>
+        <button class="hud-btn accent" id="btnOpenSettings" title="Pengaturan & Test">⚙️</button>
+      </div>
+    </div>
+
+    <!-- Top Contributor Badge -->
+    <div class="contributor-box" id="contributorBox">
+      <div class="contrib-label">👑 Penembak NO. 1</div>
+      <div class="contrib-name" id="topContribName">Tap tembok atau kirim Gift!</div>
+    </div>
+
+    <!-- Floating Restore Gear -->
+    <button class="floating-gear" id="btnRestoreHud" title="Buka Pengaturan">⚙️</button>
+
+    <!-- Quick Manual Next-Wall Arrow Button (Top-Right next to wall lamp) -->
+    <button class="quick-next-wall-btn" id="btnQuickNextWall" title="Geser ke Tembok Kosong" aria-label="Geser ke Tembok Kosong">→</button>
+
+    <!-- Settings & Test Drawer -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="settings-drawer" id="settingsDrawer">
+      <div class="drawer-header">
+        <h3>💥 FPS BULLET ART</h3>
+        <button class="hud-btn" id="btnCloseSettings">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="panel-section">
+          <div class="section-title">🎯 Test Tembak Peluru Tajam</div>
+          <div class="btn-grid">
+            <button class="action-btn cyan" id="btnTestJoin">👤 Join (Kecil)</button>
+            <button class="action-btn amber" id="btnTestLike">❤️ Like (Sedang)</button>
+            <button class="action-btn gold" id="btnTestRose">🌹 Mawar (1💎)</button>
+            <button class="action-btn pink" id="btnTestHeart">🫰 Finger Heart (5💎)</button>
+            <button class="action-btn amber" id="btnTestCrown">🥀 Rosa (10💎)</button>
+            <button class="action-btn cyan" id="btnTestFollow">⭐ Follow (Bintang)</button>
+            <button class="action-btn pink full" id="btnTestPortrait">🍩 Donut VIP (30💎 Sketsa Foto)</button>
+            <button class="action-btn" id="btnSlideWall">➡️ Geser Tembok</button>
+            <button class="action-btn danger" id="btnClearWall">🧹 Bersihkan</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-title">🔤 Jenis Font Tulisan Tembok</div>
+          <div class="font-picker-list" id="bulletFontList"></div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-title">🎁 Pengaturan Aturan Gift (Host)</div>
+          <div class="fps-gift-rules-list" id="fpsGiftRulesList"></div>
+          <div class="btn-grid">
+            <button class="action-btn cyan" id="btnAddFpsGiftRule">➕ Tambah Gift</button>
+            <button class="action-btn" id="btnResetFpsGiftRules">↺ Reset Default</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-title">⚡ Trigger Live TikTok</div>
+          <label class="toggle-row"><span>👤 Penonton Join (Nama Kecil)</span><input type="checkbox" id="chkJoin" checked /></label>
+          <label class="toggle-row"><span>❤️ Like (Nama Sedang)</span><input type="checkbox" id="chkLike" checked /></label>
+          <label class="toggle-row"><span>🎁 Gift (Sesuai Aturan di Atas)</span><input type="checkbox" id="chkGift" checked /></label>
+          <label class="toggle-row"><span>⭐ Follow (Nama + Bintang)</span><input type="checkbox" id="chkFollow" checked /></label>
+          <label class="toggle-row"><span>🚀 Share (Nama + Panah)</span><input type="checkbox" id="chkShare" checked /></label>
+          <label class="toggle-row"><span>💬 Komentar Chat (Nama Kecil)</span><input type="checkbox" id="chkChat" /></label>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-title">🎨 Visual & Audio</div>
+          <label class="toggle-row"><span>🦎 Hewan Tembok (Kecoa/Kelabang/Cicak)</span><input type="checkbox" id="chkBugs" checked /></label>
+          <label class="toggle-row"><span>⚡ Petir & Lampu Sorot</span><input type="checkbox" id="chkLightning" checked /></label>
+          <label class="toggle-row"><span>🔊 Suara Peluru & Beton</span><input type="checkbox" id="chkSound" checked /></label>
+          <label class="toggle-row"><span>👁️ Tampilkan Top Bar</span><input type="checkbox" id="chkShowBar" checked /></label>
+          <label class="toggle-row"><span>🤖 Mode Demo Otomatis</span><input type="checkbox" id="chkAutoDemo" /></label>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-title">📡 Koneksi Room TikTok</div>
+          <div class="input-row">
+            <input type="text" class="text-input" id="inpRoom" placeholder="Username TikTok..." />
+            <button class="action-btn amber" id="btnConnectRoom">Sambung</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <button class="action-btn save-settings" id="btnSaveHostSettings" type="button">💾 Simpan Pengaturan</button>
+          <div id="hostSettingsStatus" style="font-size: 10px; color: #94a3b8; text-align: center;">Pengaturan tersimpan otomatis &amp; manual di HP</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="js/games/fpsbullet.js?v=1798780458972"></script>
+</body>
+</html>

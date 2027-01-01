@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <script src="js/web_access_guard.js?v=1798780458972"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Bubble Live - TikTok Overlay</title>
+  <script src="js/responsive_916_stage.js"></script>
+<style>
+
+/* =========================
+RESET
+========================= */
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+/* =========================
+HTML BODY
+========================= */
+html{
+  width:100%;
+  height:100%;
+}
+
+html, body{
+  overflow:hidden;
+  height:100dvh;
+  width:100vw;
+  margin:0;
+  padding:0;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:transparent !important;
+  font-family:Arial,sans-serif;
+}
+
+/* =========================
+FRAME TIKTOK PORTRAIT (9:16)
+========================= */
+.game-frame{
+  position:relative;
+  width:min(100vw, calc(100dvh * 9 / 16));
+  height:100dvh;
+  overflow:hidden;
+  background: transparent !important;
+  border-left: none;
+  border-right: none;
+  box-shadow: none;
+}
+
+/* Class tambahan saat kamera full menjadi background */
+.game-frame.cam-bg {
+  background: transparent !important;
+}
+.game-frame.cam-bg #bgImage {
+  opacity: 0;
+}
+
+/* =========================
+GAME CANVAS
+========================= */
+#gameCanvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  z-index: 1; /* Di depan kamera */
+  touch-action: none;
+  pointer-events: auto; /* PERBAIKAN: Ubah ke auto agar canvas bisa mendeteksi klik/drag game */
+}
+
+/* =========================
+SCOREBOARD
+========================= */
+.scoreboard{
+  position:absolute;
+  top:14px;
+  left:12px;
+  right:12px;
+  z-index:50;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  background: rgba(0,0,0,0.72);
+  padding:12px;
+  border-radius:14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter:blur(6px);
+}
+
+.like-title{
+  text-align:center;
+  font-size:13px;
+  font-weight:bold;
+  color:#00d2ff;
+}
+
+.total-like-box{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:24px;
+  font-weight:bold;
+  color:#fff;
+  text-shadow: 0 0 10px rgba(0,210,255,0.8);
+}
+
+.total-like-box span{
+  color:#00d2ff;
+  margin-left:8px;
+}
+
+#timeDisplay {
+  text-align: center;
+  color: #fff;
+  font-size: 13px;
+}
+
+/* =========================
+RANK BOARD & GIFT PANEL
+========================= */
+.ranking-board, .gift-info-panel{
+  position:absolute;
+  top:150px;
+  width:135px;
+  z-index:20;
+  background: rgba(15,20,30,0.92);
+  padding:10px;
+  border-radius:10px;
+  border: 1px solid rgba(0,210,255,0.2);
+  transition: 0.3s ease;
+}
+
+.ranking-board { left:12px; }
+.gift-info-panel { right:12px; }
+
+.ranking-board.hidden{ transform:translateX(-160px); opacity:0; pointer-events:none; }
+.gift-info-panel.hidden{ transform:translateX(160px); opacity:0; pointer-events:none; }
+
+.ranking-board h3, .gift-info-panel h4{
+  font-size:11px;
+  text-align:center;
+  color:#f1c40f;
+  margin-bottom:6px;
+  text-transform:uppercase;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  padding-bottom:3px;
+}
+
+.rank-item, .gift-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:11px;
+  margin-bottom:4px;
+  color:#eee;
+}
+
+.rank-name{
+  max-width:75px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.rank-score{
+  font-weight:bold;
+  color:#00ffcc;
+}
+
+/* =========================
+CAMERA SYSTEM
+========================= */
+.camera-wrapper {
+  position: absolute;
+  top: 155px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 95px;
+  height: 95px;
+  border-radius: 50%;
+  overflow: hidden;
+  z-index: 25;
+  pointer-events: auto;
+  border: 4px solid #00d2ff;
+  background: #000;
+  box-shadow: 0 0 15px #00d2ff, 0 0 35px rgba(0,210,255,0.5);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.camera-wrapper.dragging {
+  cursor: grabbing;
+  box-shadow: 0 0 22px #38bdf8, 0 0 44px rgba(56,189,248,0.85);
+}
+
+.camera-wrapper.hidden {
+  display: none !important;
+}
+
+.camera-wrapper.fullscreen-camera {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  transform: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: 0 !important;
+  cursor: default;
+  pointer-events: none;
+}
+
+.camera-wrapper video{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+/* =========================
+NOTIFICATION & DEBUG
+========================= */
+.notification-container{
+  position:absolute;
+  top:310px;
+  left:12px;
+  width:180px;
+  z-index:100;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  pointer-events:none;
+}
+
+.debug-panel{
+  position:absolute;
+  right:10px;
+  bottom:52px;
+  width:270px;
+  max-width:calc(100% - 20px);
+  z-index:600;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  background: rgba(8,12,22,0.95);
+  padding:10px;
+  border-radius:12px;
+  border: 1px solid rgba(56,189,248,0.28);
+  box-shadow: 0 8px 26px rgba(0,0,0,0.72);
+  max-height:76%;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  transition:0.3s;
+}
+
+.debug-panel::-webkit-scrollbar{ width:4px; }
+.debug-panel::-webkit-scrollbar-thumb{
+  background: rgba(255,255,255,0.28);
+  border-radius:10px;
+}
+
+.debug-panel.hidden{ transform:translateY(260px); opacity:0; pointer-events:none; }
+.debug-panel h4{
+  font-size:10px;
+  text-align:center;
+  color:#94a3b8;
+  text-transform:uppercase;
+  letter-spacing:0.6px;
+  margin-top:4px;
+}
+.debug-panel button{
+  border:none;
+  border-radius:6px;
+  padding:6px 5px;
+  background:#2b3548;
+  color:#fff;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.debug-panel button:hover{
+  background:#3b4963;
+}
+
+.debug-grid-2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:5px;
+}
+
+.gift-rules-list{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+
+.gift-rule-card{
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius:8px;
+  padding:6px;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+
+.gift-rule-row{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+
+.gift-rule-input, .gift-rule-num, .gift-rule-dur, .gift-rule-select{
+  background: rgba(10,14,28,0.92);
+  border: 1px solid rgba(148,163,184,0.35);
+  border-radius:6px;
+  color:#f8fafc;
+  font-size:10.5px;
+  padding:4px 5px;
+  outline:none;
+}
+
+.gift-rule-input{ flex:1; min-width:0; }
+.gift-rule-num{ width:46px; text-align:center; font-weight:700; color:#facc15; }
+.gift-rule-dur{ width:44px; text-align:center; font-weight:800; color:#34d399; }
+.gift-rule-select{ flex:1; min-width:0; font-weight:700; }
+.gift-rule-tag{
+  font-size:10px;
+  flex-shrink:0;
+  color:#cbd5e1;
+  opacity:0.9;
+}
+.gift-rule-mini-btn{
+  width:auto !important;
+  padding:4px 7px !important;
+  font-size:10px !important;
+  border-radius:6px !important;
+  flex-shrink:0;
+}
+
+/* =========================
+BOTTOM CONTROLS & TOGGLE
+========================= */
+.bottom-controls{
+  position:absolute;
+  bottom:14px;
+  right:10px;
+  display:flex;
+  gap:4px;
+  z-index:9999;
+  transition: all 0.3s ease;
+}
+
+.bottom-controls.hidden{
+  opacity:0;
+  pointer-events:none;
+  transform:translateY(20px);
+}
+
+.bottom-controls button{
+  border:none;
+  padding:5px 9px;
+  border-radius:12px;
+  background:rgba(0,0,0,0.75);
+  color:#fff;
+  font-size:10px;
+  cursor:pointer;
+  border:1px solid rgba(255,255,255,0.15);
+  backdrop-filter:blur(4px);
+}
+
+.toggle-controls-btn{
+  position:absolute;
+  bottom:14px;
+  left:10px;
+  z-index:10000;
+  border:none;
+  padding:5px 9px;
+  border-radius:12px;
+  background:rgba(0,0,0,0.65);
+  color:#fff;
+  font-size:10px;
+  cursor:pointer;
+  border:1px solid rgba(255,255,255,0.2);
+  backdrop-filter:blur(4px);
+  transition:all 0.2s ease;
+}
+
+.toggle-controls-btn:hover{
+  background:rgba(0,210,255,0.4);
+}
+
+/* =========================
+CONNECTION STATUS
+========================= */
+.connection-status{
+  position:absolute;
+  top:12px;
+  left:12px;
+  z-index:700;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  background:rgba(0,0,0,0.72);
+  padding:5px 12px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,0.1);
+  font-size:11px;
+  font-weight:bold;
+  color:#fff;
+}
+
+.status-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#ff3333;
+}
+
+.status-dot.connected{
+  background:#00ff66;
+  box-shadow: 0 0 8px #00ff66;
+}
+
+@media (max-width:600px){
+  .ranking-board, .gift-info-panel{ width:120px; }
+}
+
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 15, 25, 0.95);
+  z-index: 20000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.hidden {
+  display: none !important;
+}
+
+ #scoreboard, .scoreboard, .total-like-box  {
+  display: none !important;
+}
+
+#simControls{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  z-index:99999;
+  display:flex;
+  gap:10px;
+}
+
+#simControls button{
+  padding:12px 18px;
+  border:none;
+  border-radius:10px;
+  background:#fe2c55;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  font-size:14px;
+}
+
+#simControls button:hover{
+  opacity:0.9;
+}
+
+.notif-row.gift {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(90deg, rgba(254, 44, 85, 0.95) 0%, rgba(37, 244, 238, 0.2) 100%);
+  border-left: 5px solid #fe2c55;
+  border-radius: 8px;
+  padding: 10px 15px;
+  color: #fff;
+  font-family: 'Arial', sans-serif;
+  box-shadow: 0 4px 15px rgba(254, 44, 85, 0.3), inset 0 0 10px rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(5px);
+  animation: slideInNotification 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  transition: all 0.3s ease;
+}
+
+.notif-row.gift.sultan-gift {
+  background: linear-gradient(90deg, rgba(255, 186, 0, 0.95) 0%, rgba(254, 44, 85, 0.2) 100%);
+  border-left: 5px solid #ffba00;
+  box-shadow: 0 4px 20px rgba(255, 186, 0, 0.5), inset 0 0 15px rgba(255, 255, 255, 0.2);
+  animation: slideInNotification 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, pulseSultan 1.5s infinite ease-in-out;
+}
+
+.gift-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  object-fit: cover;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+}
+
+.gift-info {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.gift-user {
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffffff;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+  letter-spacing: 0.3px;
+}
+
+.gift-detail {
+  font-size: 12px;
+  color: #e0e0e0;
+}
+
+.gift-detail b {
+  color: #fff;
+  font-weight: 900;
+  text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+}
+
+.gift-badge {
+  background: #ffba00;
+  color: #000;
+  font-size: 9px;
+  font-weight: bold;
+  padding: 1px 5px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  margin-left: 5px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.gift-count {
+  font-size: 18px;
+  font-style: italic;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 8px #ffba00, 2px 2px 0px #000;
+  animation: countPop 0.3s ease-out;
+}
+
+@keyframes slideInNotification {
+  0% { opacity: 0; transform: translateX(-120%) rotateX(25deg); }
+  100% { opacity: 1; transform: translateX(0) rotateX(0deg); }
+}
+
+@keyframes countPop {
+  0% { transform: scale(1.7); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pulseSultan {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+#bgVideo, #bgImage {
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    z-index:0;
+    object-fit:cover;
+    object-position:center center;
+    pointer-events:none;
+}
+#bgVideo {
+    display:none;
+}
+#bgImage {
+    display:block;
+    transition: opacity 0.25s ease;
+}
+
+.spotlight-card-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  animation: fadeInSpotlight 0.3s ease-out;
+  pointer-events: auto;
+}
+
+@keyframes fadeInSpotlight {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.spotlight-card {
+  width: 100%;
+  max-width: 320px;
+  background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+  border: 2px solid #f59e0b;
+  border-radius: 20px;
+  box-shadow: 0 0 35px rgba(245, 158, 11, 0.45), 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  animation: slideUpCard 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideUpCard {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.spotlight-header {
+  display: flex;
+  align-items: center;
+  padding: 14px;
+  background: rgba(245, 158, 11, 0.15);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.spotlight-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid #f59e0b;
+  object-fit: cover;
+  margin-right: 10px;
+}
+
+.spotlight-user-info {
+  flex: 1;
+}
+
+.spotlight-username {
+  font-size: 14px;
+  font-weight: bold;
+  color: #fbbf24;
+}
+
+.spotlight-subtitle {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.spotlight-badge {
+  background: #f59e0b;
+  color: #000;
+  font-size: 9px;
+  font-weight: bold;
+  padding: 3px 8px;
+  border-radius: 10px;
+  text-transform: uppercase;
+}
+
+.spotlight-body {
+  padding: 14px;
+}
+
+.spotlight-post-img {
+  width: 100%;
+  height: 180px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 10px;
+  background: #111;
+}
+
+.spotlight-caption {
+  font-size: 12px;
+  color: #e2e8f0;
+  line-height: 1.4;
+  margin-bottom: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.spotlight-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.3);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.spotlight-stats {
+  font-size: 11px;
+  color: #38bdf8;
+  display: flex;
+  gap: 12px;
+}
+
+.spotlight-close-btn {
+  background: #ef4444;
+  color: #fff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+
+</head>
+<body>
+
+<div class="game-frame" id="mainGameFrame">
+
+  <img id="bgImage" alt="Background Foto" style="display:none;" onerror="this.style.display='none';">
+
+  <video id="bgVideo" muted loop autoplay playsinline></video>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="scoreboard">
+    <div class="total-like-box">
+      👍 TOTAL LIKE : <span id="totalLikeTxt">0</span>
+    </div>
+  </div>
+
+  <div class="ranking-board" id="rankingBoard">
+    <h3>🏆 TOP 10 RANK ❤️</h3>
+    <div id="rankList">
+      <div class="rank-item"><span>Menunggu...</span><span></span></div>
+    </div>
+  </div>
+
+  <div class="camera-wrapper hidden" id="cameraWrapper">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+  </div>
+
+  <input type="file" id="videoPicker" accept="video/*" style="display:none">
+  <input type="file" id="imgPicker" accept="image/*" style="display:none">
+
+  <div class="notification-container" id="notifBox"></div>
+
+  <div class="connection-status" id="connectionStatus">
+    <div id="statusDot" class="status-dot"></div>
+    <span id="statusTxt">Simulasi Mode</span>
+  </div>
+
+  <div class="debug-panel hidden" id="simPanel">
+    <h4>Pengaturan Bubble Live</h4>
+    <button style="background:#0284c7;" onclick="testAutoJoinSimulation()">➕ Tambah Bot</button>
+    <div id="simControls"></div>
+    <div class="debug-grid-2">
+      <button style="background:#16a085;" onclick="simulateLike()">👍 Like</button>
+      <button style="background:#d97706;" onclick="toggleAutoLike()">⚡ Auto Like</button>
+    </div>
+    <div class="debug-grid-2">
+      <button style="background:#475569;" onclick="stopBotLike()">🛑 Stop Like</button>
+      <button style="background:#475569;" onclick="simulateChat()">💬 Simulasi Chat</button>
+    </div>
+    <button id="btnToggleBubleTts" type="button" onclick="toggleBubleTts()" style="background:#0f766e; font-weight:bold;">🔊 Suara TTS: ON</button>
+
+    <h4>🎁 Pengaturan Aturan Gift</h4>
+    <div class="gift-rules-list" id="bubleGiftRulesList"></div>
+    <div class="debug-grid-2">
+      <button style="background:#0f766e;" onclick="addBubleGiftRule()">➕ Tambah Gift</button>
+      <button style="background:#475569;" onclick="resetGiftRules()">↺ Reset Default</button>
+    </div>
+
+    <h4>Kamera &amp; Background</h4>
+    <div class="debug-grid-2">
+      <button style="background:#0f766e;" onclick="toggleCamera()">📷 Kamera</button>
+      <button style="background:#0f766e;" onclick="switchCamera()">🔄 Switch Cam</button>
+    </div>
+    <div class="debug-grid-2">
+      <button style="background:#0f766e;" onclick="toggleFullCamera()">📺 Full Cam</button>
+      <button id="btnToggleCameraFloat" type="button" onclick="toggleCameraFloat()" style="background:#475569; font-weight:bold;">🫧 Melayang: OFF</button>
+    </div>
+    <div style="margin: 2px 0; padding: 6px; background: rgba(0,0,0,0.35); border-radius: 6px; color: #fff; font-family: Arial, sans-serif; font-size: 10.5px; text-align: left;">
+      <label for="camSizeSlider" style="display: block; margin-bottom: 4px; font-weight: bold; color: #ffeaa7;">Ukuran Kamera Lingkaran:</label>
+      <input type="range" id="camSizeSlider" min="70" max="250" value="110" style="width: 100%; cursor: pointer; accent-color: #ffeaa7;">
+    </div>
+
+    <div class="debug-grid-2">
+      <button onclick="selectBackgroundVideo()">🎬 Video BG</button>
+      <button onclick="removeBackgroundVideo()">❌ Hapus Video</button>
+      <button onclick="selectBackgroundImg()">🖼️ Foto BG</button>
+      <button onclick="removeBackgroundImg()">❌ Hapus Foto</button>
+    </div>
+    <hr style="border:0; border-top:1px solid rgba(255,255,255,0.15); margin:2px 0;">
+    <button id="btnSavePanelSettings" onclick="savePanelSettings(true)" style="background: linear-gradient(135deg, #059669, #10b981); border: 1px solid #6ee7b7; font-weight: bold;">💾 Simpan Pengaturan</button>
+  </div>
+
+  <button class="toggle-controls-btn" id="toggleControlsBtn" onclick="toggleBottomControlsBar()">👁️ Menu</button>
+
+  <div class="bottom-controls" id="bottomControlsBar">
+    <button onclick="toggleRankPanel()">🏆 Rank</button>
+    <button id="togglePanelBtn" onclick="toggleDebugPanel()">⚙ Panel</button>
+  </div>
+
+</div>
+
+<script src="js/games/buble2.js?v=1798780458972"></script>
+<script src="js/scroll_safe_stepper.js"></script>
+</body>
+</html>

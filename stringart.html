@@ -1,0 +1,2195 @@
+<!doctype html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <script src="js/web_access_guard.js?v=1798780458972"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>String Art Live Studio - TikTok Gift Interactive</title>
+  <script src="js/responsive_916_stage.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #f8fafc;
+    }
+
+    #stageRoot {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)) 10px;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(251, 191, 36, 0.14) 0%, rgba(15, 23, 42, 0.92) 56%, #070b14 100%);
+      transition: background 0.25s ease;
+    }
+
+    #stageRoot.transparent-bg {
+      background: transparent !important;
+    }
+
+    /* Subtle workshop ambient lighting */
+    .ambient-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(6, 182, 212, 0.14), transparent 42%),
+        radial-gradient(circle at 82% 24%, rgba(236, 72, 153, 0.14), transparent 44%),
+        radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.10), transparent 46%);
+      z-index: 0;
+    }
+
+    #stageRoot.transparent-bg .ambient-glow {
+      display: none;
+    }
+
+    /* TOP HUD */
+    .top-bar {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 999px;
+      padding: 5px 11px 5px 7px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      max-width: 66%;
+    }
+
+    .conn-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+      flex-shrink: 0;
+    }
+
+    .conn-dot.online {
+      background: #22c55e;
+      box-shadow: 0 0 9px rgba(34, 197, 94, 0.9);
+    }
+
+    .brand-texts {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #fde68a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 9px;
+      font-weight: 700;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill-stat {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #7dd3fc;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(15, 23, 42, 0.86);
+      color: #ffffff;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* ACTIVE DONOR BANNER */
+    .donor-banner {
+      position: relative;
+      z-index: 15;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      padding: 7px 11px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.90), rgba(30, 41, 59, 0.84));
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+      margin-top: 6px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .donor-banner.mode-color {
+      border-color: rgba(236, 72, 153, 0.85);
+      box-shadow: 0 8px 26px rgba(236, 72, 153, 0.28), 0 0 18px rgba(6, 182, 212, 0.22);
+    }
+
+    .donor-banner.mode-mono {
+      border-color: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 8px 24px rgba(251, 191, 36, 0.16);
+    }
+
+    .donor-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .donor-avatar-wrap {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      padding: 2px;
+      background: linear-gradient(135deg, #f59e0b, #fde047);
+      flex-shrink: 0;
+    }
+
+    .donor-banner.mode-color .donor-avatar-wrap {
+      background: linear-gradient(135deg, #06b6d4, #ec4899, #eab308);
+    }
+
+    .donor-avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #0f172a;
+      display: block;
+    }
+
+    .donor-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .donor-name {
+      font-size: 13px;
+      font-weight: 900;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .donor-gift {
+      font-size: 10px;
+      font-weight: 700;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mode-badge {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .mode-badge.idle {
+      background: rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .mode-badge.mono {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.7);
+    }
+
+    .mode-badge.color {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.9), rgba(236, 72, 153, 0.9), rgba(234, 179, 8, 0.9));
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 12px rgba(236, 72, 153, 0.45);
+    }
+
+    /* MAIN CIRCULAR STRING ART BOARD CONTAINER */
+    .board-stage {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    .board-shell {
+      position: relative;
+      width: min(92vw, 54vh, 460px);
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      padding: 9px;
+      background:
+        conic-gradient(from 0deg, #78350f, #b45309, #92400e, #d97706, #78350f);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.65),
+        inset 0 2px 5px rgba(255, 237, 213, 0.45),
+        inset 0 -3px 8px rgba(45, 20, 6, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), padding 0.34s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Ukuran Kanvas Kecil = tepat 50% diameter kanvas Mode Gift (Besar) */
+    .board-shell.canvas-small {
+      width: calc(min(92vw, 54vh, 460px) * 0.50);
+      padding: 5px;
+      box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.58),
+        0 0 0 2px rgba(56, 189, 248, 0.45),
+        inset 0 1px 4px rgba(255, 237, 213, 0.45),
+        inset 0 -2px 6px rgba(45, 20, 6, 0.72);
+    }
+
+    .board-shell.completed-pulse {
+      animation: boardCelebrate 0.9s ease;
+    }
+
+    @keyframes boardCelebrate {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.035); }
+      100% { transform: scale(1); }
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #f8f6f2;
+      box-shadow: inset 0 0 14px rgba(15, 23, 42, 0.18);
+    }
+
+    #stringArtCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+
+    .hand-overlay-canvas {
+      position: absolute;
+      inset: -30%;
+      width: 160%;
+      height: 160%;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* Before/After mini reference badge pinned at bottom-right of hoop */
+    .ref-preview-chip {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: linear-gradient(135deg, #22d3ee, #ec4899, #facc15);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: scale(0.75);
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease, width 0.28s ease, height 0.28s ease;
+      z-index: 16;
+    }
+
+    .board-shell.canvas-small .ref-preview-chip {
+      width: 38px;
+      height: 38px;
+      right: -4px;
+      bottom: -4px;
+      padding: 2px;
+    }
+
+    .ref-preview-chip.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .ref-preview-chip img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #0f172a;
+      display: block;
+    }
+
+    /* Idle call-to-action overlay inside hoop */
+    .idle-cta {
+      position: absolute;
+      inset: 14%;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(248, 246, 242, 0.78) 100%);
+      color: #0f172a;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .idle-cta.hidden {
+      opacity: 0;
+    }
+
+    .idle-emoji {
+      font-size: 32px;
+      margin-bottom: 4px;
+    }
+
+    .idle-heading {
+      font-size: 13px;
+      font-weight: 900;
+      color: #0f172a;
+      letter-spacing: 0.3px;
+    }
+
+    .idle-rules {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .idle-rule-pill {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      color: #1e293b;
+    }
+
+    .idle-rule-pill.vip {
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.16), rgba(236, 72, 153, 0.18), rgba(234, 179, 8, 0.2));
+      color: #9d174d;
+      border: 1px solid rgba(236, 72, 153, 0.35);
+    }
+
+    /* PROGRESS + CHANNEL FILTER STRIP */
+    .progress-card {
+      position: relative;
+      z-index: 15;
+      width: 100%;
+      max-width: 440px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 14px;
+      padding: 8px 11px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 800;
+      margin-bottom: 5px;
+      gap: 6px;
+    }
+
+    .progress-label {
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-nums {
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      position: relative;
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      overflow: visible;
+      display: flex;
+      align-items: center;
+    }
+
+    .progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+      transition: width 0.08s linear;
+      pointer-events: none;
+    }
+
+    .progress-fill.color {
+      background: linear-gradient(90deg, #06b6d4, #ec4899, #eab308);
+    }
+
+    .play-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .play-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(251, 191, 36, 0.85);
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
+      transition: transform 0.14s ease, opacity 0.14s ease, background 0.2s ease;
+    }
+
+    .play-btn.color {
+      border-color: rgba(244, 114, 182, 0.9);
+      background: linear-gradient(135deg, #06b6d4, #ec4899);
+      box-shadow: 0 3px 12px rgba(236, 72, 153, 0.4);
+    }
+
+    .play-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .play-btn:active:not(:disabled) {
+      transform: scale(0.9);
+    }
+
+    .loop-btn {
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.38);
+      background: rgba(30, 41, 59, 0.9);
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .loop-btn.active {
+      border-color: #22d3ee;
+      background: rgba(6, 182, 212, 0.24);
+      color: #67e8f9;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.35);
+    }
+
+    .play-scrubber {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 22px;
+      margin: 0;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    .play-scrubber::-webkit-slider-runnable-track {
+      height: 8px;
+      background: transparent;
+      border-radius: 999px;
+    }
+
+    .play-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      margin-top: -3.5px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #fbbf24;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .play-scrubber.color::-webkit-slider-thumb {
+      border-color: #ec4899;
+    }
+
+    .play-scrubber:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    .bottom-strip {
+      position: relative;
+      z-index: 15;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .trigger-legend {
+      display: flex;
+      gap: 5px;
+      width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+
+    .trigger-legend::-webkit-scrollbar {
+      display: none;
+    }
+
+    .legend-pill {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px 9px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      font-size: 9px;
+      font-weight: 800;
+      color: #fde68a;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .legend-pill.color {
+      border-color: rgba(236, 72, 153, 0.65);
+      color: #fbcfe8;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(80, 17, 56, 0.72));
+    }
+
+    .legend-pill.small-tag {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .legend-pill span {
+      white-space: nowrap;
+    }
+
+    /* MINI GALLERY (WALL OF FAME) */
+    .gallery-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 1px;
+      scrollbar-width: none;
+    }
+
+    .gallery-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .gallery-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px 4px 4px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .gallery-chip.color {
+      border-color: rgba(236, 72, 153, 0.65);
+    }
+
+    .gallery-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #f8f6f2;
+      border: 1.5px solid #fbbf24;
+    }
+
+    .gallery-chip.color .gallery-thumb {
+      border-color: #ec4899;
+    }
+
+    .gallery-name {
+      font-size: 9px;
+      font-weight: 800;
+      color: #f1f5f9;
+      max-width: 78px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* CHANNEL FILTER PILLS (VISIBLE WHEN FULL COLOR) */
+    .channel-bar {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .channel-bar.visible {
+      display: flex;
+    }
+
+    .ch-btn {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-size: 9px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .ch-btn.active {
+      border-color: #ffffff;
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.32);
+    }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      color: #ffffff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* SETTINGS DRAWER MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      background: #0f172a;
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      background: #1e293b;
+    }
+
+    .modal-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #fde68a;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 12px 14px 20px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sec-card {
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sec-card.vip {
+      border-color: rgba(236, 72, 153, 0.55);
+      background: linear-gradient(145deg, #1e293b, #2c1530);
+    }
+
+    .sec-title {
+      font-size: 11px;
+      font-weight: 900;
+      color: #38bdf8;
+      letter-spacing: 0.3px;
+    }
+
+    .sec-card.vip .sec-title {
+      color: #f472b6;
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .field-val {
+      color: #fde047;
+      font-weight: 900;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #22d3ee;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #22d3ee;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .action-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: none;
+      font-size: 11px;
+      font-weight: 900;
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 40px;
+    }
+
+    .action-btn.mono {
+      background: linear-gradient(135deg, #d97706, #b45309);
+    }
+
+    .action-btn.color {
+      background: linear-gradient(135deg, #06b6d4, #ec4899);
+    }
+
+    .action-btn.secondary {
+      background: #334155;
+    }
+
+    .action-btn.danger {
+      background: #dc2626;
+    }
+
+    .action-btn.save {
+      background: linear-gradient(135deg, #10b981, #059669);
+      width: 100%;
+    }
+
+    .hint-text {
+      font-size: 9.5px;
+      color: #94a3b8;
+      line-height: 1.35;
+    }
+
+    .inline-input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .inline-input-row input {
+      flex: 1;
+    }
+
+    .inline-input-row button {
+      padding: 0 12px;
+      border-radius: 8px;
+      border: none;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .action-btn.join-test {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+    }
+
+    .action-btn.follow-test {
+      background: linear-gradient(135deg, #9333ea, #ec4899);
+    }
+
+    /* CUSTOM TRIGGER RULES BUILDER */
+    .sec-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mini-reset-btn {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 9.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .rule-card {
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 10px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: opacity 0.18s ease, border-color 0.18s ease;
+    }
+
+    .rule-card.is-color {
+      border-color: rgba(236, 72, 153, 0.55);
+    }
+
+    .rule-card.disabled {
+      opacity: 0.48;
+    }
+
+    .rule-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .rule-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .rule-type-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      color: #ffffff;
+      background: #475569;
+    }
+
+    .rule-type-badge.gift { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .rule-type-badge.join { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+    .rule-type-badge.follow { background: linear-gradient(135deg, #a855f7, #ec4899); }
+    .rule-type-badge.share { background: linear-gradient(135deg, #10b981, #059669); }
+    .rule-type-badge.like { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+    .rule-type-badge.chat { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+
+    .rule-cond-text {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rule-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .rule-chip {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 9.5px;
+      font-weight: 800;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+    }
+
+    .rule-chip.mono {
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .rule-chip.color {
+      color: #fbcfe8;
+      border-color: rgba(236, 72, 153, 0.55);
+      background: rgba(80, 17, 56, 0.45);
+    }
+
+    .rule-chip.small {
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .rule-chip.large {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .rule-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 1px;
+    }
+
+    .rule-btns {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .rule-mini-btn {
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .rule-mini-btn.test {
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+
+    .rule-mini-btn.del {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .rule-editor-box {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px dashed rgba(56, 189, 248, 0.55);
+      border-radius: 11px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .rule-editor-box.editing {
+      border-style: solid;
+      border-color: #fbbf24;
+    }
+
+    .rule-editor-title {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #7dd3fc;
+    }
+
+    .rule-editor-box.editing .rule-editor-title {
+      color: #fde047;
+    }
+
+    .two-col-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    /* Scroll-safe Stepper [-] [Angka] [+] */
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .step-btn {
+      width: 44px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      color: #f8fafc;
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: pan-y;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .step-btn:active {
+      transform: scale(0.93);
+      background: rgba(56, 189, 248, 0.25);
+      border-color: #38bdf8;
+    }
+
+    .step-input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #fde047 !important;
+      background: #0b1220 !important;
+      border: 1px solid rgba(148, 163, 184, 0.38) !important;
+      border-radius: 10px !important;
+      padding: 6px 8px !important;
+      -moz-appearance: textfield;
+    }
+
+    .step-input::-webkit-outer-spin-button,
+    .step-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .step-input:focus {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .rule-empty {
+      text-align: center;
+      font-size: 10.5px;
+      color: #94a3b8;
+      padding: 10px;
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 8px;
+    }
+
+    /* =====================================================================
+       MODE TEBAK GAMBAR STRING ART (STAGE HUD, REVEAL CARD & QUIZ PANEL)
+       ===================================================================== */
+    .quiz-hud-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(30, 27, 75, 0.92));
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+
+    .quiz-hud-bar.visible {
+      display: flex;
+    }
+
+    .quiz-hud-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .quiz-round-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f59e0b, #eab308);
+      color: #0f172a;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .quiz-hint-text {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .quiz-hud-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .quiz-timer-chip {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #38bdf8;
+      font-size: 11px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .quiz-timer-chip.urgent {
+      border-color: rgba(244, 63, 94, 0.85);
+      color: #fda4af;
+      background: rgba(136, 19, 55, 0.45);
+    }
+
+    .quiz-pts-chip {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(20, 83, 45, 0.45);
+      border: 1px solid rgba(74, 222, 128, 0.55);
+      color: #86efac;
+      font-size: 10.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .quiz-hit-strip {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 0;
+      flex-shrink: 0;
+    }
+
+    .quiz-hit-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quiz-hit-strip.visible {
+      display: flex;
+    }
+
+    .quiz-hit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+      font-size: 9.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .quiz-reveal-overlay {
+      position: absolute;
+      inset: 8px;
+      z-index: 16;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.93) 0%, rgba(15, 23, 42, 0.88) 72%, rgba(30, 27, 75, 0.94) 100%);
+      border: 2px solid rgba(250, 204, 21, 0.85);
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.32), inset 0 0 24px rgba(56, 189, 248, 0.16);
+      text-align: center;
+      backdrop-filter: blur(5px);
+      animation: quizPopIn 0.28s ease-out;
+    }
+
+    .quiz-reveal-overlay.visible {
+      display: flex;
+    }
+
+    @keyframes quizPopIn {
+      from { opacity: 0; transform: scale(0.88); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .quiz-reveal-photo {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2.5px solid #facc15;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      background: #0f172a;
+    }
+
+    .quiz-reveal-kicker {
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      color: #7dd3fc;
+      text-transform: uppercase;
+    }
+
+    .quiz-reveal-answer {
+      font-size: 19px;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 2px 10px rgba(250, 204, 21, 0.4);
+      line-height: 1.15;
+      max-width: 86%;
+      word-break: break-word;
+    }
+
+    .quiz-reveal-winners {
+      width: 84%;
+      max-height: 82px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .quiz-winner-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .quiz-winner-row.top1 {
+      border-color: rgba(250, 204, 21, 0.7);
+      background: rgba(113, 63, 18, 0.45);
+      color: #fef08a;
+    }
+
+    .quiz-reveal-foot {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .quiz-reveal-cd {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+
+    .quiz-reveal-next-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.8);
+      background: linear-gradient(135deg, #f59e0b, #eab308);
+      color: #0f172a;
+      font-size: 10px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .quiz-lb-bar {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 0;
+    }
+
+    .quiz-lb-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quiz-lb-bar.visible {
+      display: flex;
+    }
+
+    .quiz-lb-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      color: #f8fafc;
+      font-size: 9.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .quiz-lb-chip.rank1 {
+      border-color: rgba(250, 204, 21, 0.8);
+      background: rgba(113, 63, 18, 0.38);
+      color: #fde047;
+    }
+
+    /* Settings panel for Tebak Gambar */
+    .quiz-summary-box {
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(14, 116, 144, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #bae6fd;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .quiz-bank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .quiz-item-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 8px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .quiz-item-card.active-round {
+      border-color: rgba(250, 204, 21, 0.85);
+      background: rgba(113, 63, 18, 0.24);
+    }
+
+    .quiz-item-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+      background: #0b1220;
+    }
+
+    .quiz-item-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .quiz-item-ans {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #fde047;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .quiz-item-meta {
+      font-size: 9.5px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .quiz-draft-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 8px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .quiz-draft-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: #1e293b;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      flex-shrink: 0;
+    }
+
+    .quiz-lb-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="stageRoot">
+    <div class="ambient-glow"></div>
+
+    <!-- TOP BAR -->
+    <div class="top-bar">
+      <div class="brand-pill">
+        <span id="connDot" class="conn-dot"></span>
+        <div class="brand-texts">
+          <span class="brand-title">🧵 STRING ART LIVE</span>
+          <span id="roomLabel" class="brand-sub">Menghubungkan...</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div id="queueBadge" class="pill-stat">Antrean: 0</div>
+        <button id="btnSkipFast" class="icon-btn" title="Selesaikan Cepat / Skip">⏭️</button>
+        <button id="btnSettings" class="icon-btn" title="Pengaturan String Art">⚙️</button>
+      </div>
+    </div>
+
+    <!-- ACTIVE VIEWER / GIFT BANNER -->
+    <div id="donorBanner" class="donor-banner">
+      <div class="donor-left">
+        <div class="donor-avatar-wrap">
+          <img id="donorAvatar" class="donor-avatar" alt="Avatar Penonton">
+        </div>
+        <div class="donor-info">
+          <div id="donorName" class="donor-name">Menunggu Gift Penonton...</div>
+          <div id="donorGift" class="donor-gift">Kirim Gift untuk merajut fotomu!</div>
+        </div>
+      </div>
+      <div id="modeBadge" class="mode-badge idle">SIAP</div>
+    </div>
+
+    <!-- MODE TEBAK GAMBAR HUD BAR -->
+    <div id="quizHudBar" class="quiz-hud-bar">
+      <div class="quiz-hud-left">
+        <span id="quizRoundTag" class="quiz-round-pill">🧩 RONDE #1</span>
+        <span id="quizHintTag" class="quiz-hint-text">Ketik jawabanmu di komentar!</span>
+      </div>
+      <div class="quiz-hud-right">
+        <span id="quizTimerVal" class="quiz-timer-chip">⏱️ 45.0s</span>
+        <span id="quizLivePtsVal" class="quiz-pts-chip">🏆 +1000</span>
+      </div>
+    </div>
+
+    <!-- NON-SPOILER CORRECT GUESSER TICKER -->
+    <div id="quizHitStrip" class="quiz-hit-strip"></div>
+
+    <!-- CIRCULAR STRING ART CANVAS -->
+    <div class="board-stage">
+      <div id="boardShell" class="board-shell">
+        <div class="canvas-wrap">
+          <canvas id="stringArtCanvas"></canvas>
+
+          <div id="idleCta" class="idle-cta">
+            <div class="idle-emoji">🧵✨</div>
+            <div class="idle-heading">INTERAKSI = FOTO STRING ART!</div>
+            <div id="idleRulesList" class="idle-rules">
+              <div class="idle-rule-pill">⚫ Join: Hitam-Putih (Kecil 50%)</div>
+              <div class="idle-rule-pill vip">🌈 Follow / Gift: Full Color</div>
+            </div>
+          </div>
+
+          <!-- ANSWER REVEAL OVERLAY (ONLY SHOWN AFTER 100% WEAVE FINISHES) -->
+          <div id="quizRevealOverlay" class="quiz-reveal-overlay">
+            <img id="quizRevealPhoto" class="quiz-reveal-photo" alt="Foto Jawaban">
+            <div class="quiz-reveal-kicker">🎉 JAWABAN BENAR</div>
+            <div id="quizRevealAnswer" class="quiz-reveal-answer">-</div>
+            <div id="quizRevealWinners" class="quiz-reveal-winners"></div>
+            <div class="quiz-reveal-foot">
+              <span id="quizRevealCountdown" class="quiz-reveal-cd">Soal berikut: 8 dtk</span>
+              <button id="btnQuizRevealNext" class="quiz-reveal-next-btn">▶ Lanjut</button>
+            </div>
+          </div>
+        </div>
+
+        <canvas id="handOverlayCanvas" class="hand-overlay-canvas"></canvas>
+
+        <div id="refPreviewChip" class="ref-preview-chip">
+          <img id="refPreviewImg" alt="Foto Asli">
+        </div>
+      </div>
+
+      <!-- Optional live color channel filter (matching StringArtCanvas_078578de.tsx) -->
+      <div id="channelBar" class="channel-bar">
+        <button class="ch-btn active" data-ch="all">Semua</button>
+        <button class="ch-btn" data-ch="cyan" style="color:#22d3ee;">C</button>
+        <button class="ch-btn" data-ch="magenta" style="color:#f472b6;">M</button>
+        <button class="ch-btn" data-ch="yellow" style="color:#facc15;">Y</button>
+        <button class="ch-btn" data-ch="black" style="color:#cbd5e1;">K</button>
+      </div>
+    </div>
+
+    <!-- PROGRESS + LEGEND + MINI GALLERY -->
+    <div class="bottom-strip">
+      <div class="progress-card">
+        <div class="progress-top">
+          <span id="statusText" class="progress-label">Siap merajut String Art lingkaran</span>
+          <span id="lineCounter" class="progress-nums">0 / 2000 garis</span>
+        </div>
+        <div class="play-bar-row">
+          <button id="btnPlayReplay" class="play-btn" title="Putar Ulang / Jeda Karya String Art" disabled>▶</button>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+            <input id="replayScrubber" class="play-scrubber" type="range" min="0" max="1000" value="0" disabled>
+          </div>
+          <button id="btnLoopReplay" class="loop-btn" title="Putar Ulang Otomatis Saat Tidak Ada Antrean">🔁</button>
+        </div>
+      </div>
+
+      <div id="quizLeaderboardBar" class="quiz-lb-bar"></div>
+
+      <div id="triggerLegend" class="trigger-legend"></div>
+
+      <div id="galleryRow" class="gallery-row"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- SETTINGS DRAWER -->
+  <div id="settingsModal" class="modal-overlay">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <span class="modal-title">⚙️ PENGATURAN STRING ART LIVE</span>
+        <button id="btnCloseModal" class="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <!-- MODE TEBAK GAMBAR STRING ART -->
+        <div id="quizSettingsCard" class="sec-card vip">
+          <div class="sec-head-row">
+            <div class="sec-title">🧩 MODE TEBAK GAMBAR STRING ART (<span id="quizCountLbl">0</span> Soal)</div>
+            <button id="btnQuizAddSamples" class="mini-reset-btn" title="Tambah 3 soal contoh cepat">✨ 3 Contoh</button>
+          </div>
+          <div class="hint-text">Penonton menebak gambar lewat komentar saat benang dirajut. Makin cepat menjawab benar, makin besar poinnya! Jawaban &amp; foto asli baru terbuka setelah rajutan selesai 100%.</div>
+
+          <div class="toggle-row">
+            <span>Aktifkan Mode Tebak Gambar String Art</span>
+            <input id="chkQuizMode" type="checkbox">
+          </div>
+
+          <div id="quizTimingSummary" class="quiz-summary-box">
+            ⏱️ Estimasi durasi rajutan: 45 detik (5000 garis • 200 pin • Besar • Full Color).
+          </div>
+
+          <div class="btn-grid">
+            <button id="btnQuizStartNext" class="action-btn color">▶ Mulai / Soal Berikutnya</button>
+            <button id="btnQuizStopRound" class="action-btn danger">⏹ Hentikan Ronde</button>
+            <button id="btnQuizSimGuess" class="action-btn join-test" style="grid-column: span 2;">🧪 Simulasi Penonton Jawab Benar</button>
+          </div>
+
+          <!-- Pengaturan Waktu, Rajutan & Poin Tebak Gambar -->
+          <div class="field-row">
+            <div class="field-label">
+              <span>Durasi Tebak per Gambar (0 = Ikut Kecepatan Murni)</span>
+              <span id="lblQuizDurationSec" class="field-val">45 detik</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="step-btn" data-step-target="rngQuizDurationSec" data-step-delta="-5" aria-label="Kurangi durasi tebak">−</button>
+              <input id="rngQuizDurationSec" class="step-input" type="number" inputmode="numeric" min="0" max="120" step="5" value="45">
+              <button type="button" class="step-btn" data-step-target="rngQuizDurationSec" data-step-delta="5" aria-label="Tambah durasi tebak">+</button>
+            </div>
+          </div>
+
+          <div class="two-col-row">
+            <div class="field-row">
+              <div class="field-label">
+                <span>Kecepatan Rajut</span>
+                <span id="lblQuizSpeed" class="field-val">10 g/f</span>
+              </div>
+              <div class="stepper-row">
+                <button type="button" class="step-btn" data-step-target="rngQuizSpeed" data-step-delta="-5" aria-label="Kurangi kecepatan tebak">−</button>
+                <input id="rngQuizSpeed" class="step-input" type="number" inputmode="numeric" min="1" max="150" step="5" value="10">
+                <button type="button" class="step-btn" data-step-target="rngQuizSpeed" data-step-delta="5" aria-label="Tambah kecepatan tebak">+</button>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field-label">
+                <span>Jumlah Garis</span>
+                <span id="lblQuizLines" class="field-val">5000</span>
+              </div>
+              <div class="stepper-row">
+                <button type="button" class="step-btn" data-step-target="rngQuizLines" data-step-delta="-500" aria-label="Kurangi garis tebak">−</button>
+                <input id="rngQuizLines" class="step-input" type="number" inputmode="numeric" min="1000" max="8000" step="500" value="5000">
+                <button type="button" class="step-btn" data-step-target="rngQuizLines" data-step-delta="500" aria-label="Tambah garis tebak">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col-row">
+            <div class="field-row">
+              <div class="field-label">
+                <span>Jumlah Pin</span>
+                <span id="lblQuizPins" class="field-val">200 pin</span>
+              </div>
+              <div class="stepper-row">
+                <button type="button" class="step-btn" data-step-target="rngQuizPins" data-step-delta="-10" aria-label="Kurangi pin tebak">−</button>
+                <input id="rngQuizPins" class="step-input" type="number" inputmode="numeric" min="60" max="360" step="10" value="200">
+                <button type="button" class="step-btn" data-step-target="rngQuizPins" data-step-delta="10" aria-label="Tambah pin tebak">+</button>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field-label">
+                <span>Jeda Tampil Jawaban</span>
+                <span id="lblQuizRevealSec" class="field-val">8 dtk</span>
+              </div>
+              <div class="stepper-row">
+                <button type="button" class="step-btn" data-step-target="rngQuizRevealSec" data-step-delta="-1" aria-label="Kurangi jeda jawaban">−</button>
+                <input id="rngQuizRevealSec" class="step-input" type="number" inputmode="numeric" min="3" max="25" step="1" value="8">
+                <button type="button" class="step-btn" data-step-target="rngQuizRevealSec" data-step-delta="1" aria-label="Tambah jeda jawaban">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col-row">
+            <div class="field-row">
+              <div class="field-label">
+                <span>Poin Tercepat (Max)</span>
+                <span id="lblQuizMaxPts" class="field-val">1000</span>
+              </div>
+              <div class="stepper-row">
+                <button type="button" class="step-btn" data-step-target="rngQuizMaxPts" data-step-delta="-100" aria-label="Kurangi poin max">−</button>
+                <input id="rngQuizMaxPts" class="step-input" type="number" inputmode="numeric" min="200" max="5000" step="100" value="1000">
+                <button type="button" class="step-btn" data-step-target="rngQuizMaxPts" data-step-delta="100" aria-label="Tambah poin max">+</button>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field-label">
+                <span>Poin Terlambat (Min)</span>
+                <span id="lblQuizMinPts" class="field-val">100</span>
+              </div>
+              <div class="stepper-row">
+                <button type="button" class="step-btn" data-step-target="rngQuizMinPts" data-step-delta="-50" aria-label="Kurangi poin min">−</button>
+                <input id="rngQuizMinPts" class="step-input" type="number" inputmode="numeric" min="10" max="1000" step="50" value="100">
+                <button type="button" class="step-btn" data-step-target="rngQuizMinPts" data-step-delta="50" aria-label="Tambah poin min">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label"><span>Hadiah / Apresiasi Pemenang (Dibacakan Host TTS)</span></div>
+            <input id="inpQuizReward" type="text" placeholder="Contoh: poin tertinggi, shoutout, atau request pola">
+          </div>
+
+          <div class="toggle-row">
+            <span>Full Color CMYK • Kanvas Besar (100%)</span>
+            <input id="chkQuizFullColor" type="checkbox" checked>
+          </div>
+          <div class="toggle-row">
+            <span>Otomatis Lanjut ke Gambar Berikutnya</span>
+            <input id="chkQuizAutoNext" type="checkbox" checked>
+          </div>
+          <div class="toggle-row">
+            <span>Acak Urutan Daftar Soal (Shuffle)</span>
+            <input id="chkQuizShuffle" type="checkbox">
+          </div>
+
+          <!-- Daftar Foto + Jawaban -->
+          <div id="quizItemsList" class="quiz-bank-list"></div>
+
+          <!-- Form Tambah / Edit Foto + Jawaban -->
+          <div id="quizEditorBox" class="rule-editor-box">
+            <div id="quizEditorTitle" class="rule-editor-title">➕ TAMBAH FOTO + JAWABAN TEBAK GAMBAR</div>
+
+            <div class="quiz-draft-preview-row">
+              <img id="quizDraftThumb" class="quiz-draft-thumb" alt="Preview Soal">
+              <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                <button type="button" id="btnQuizPickPhoto" class="action-btn secondary" style="padding:7px 8px;">📷 Pilih Foto dari Galeri</button>
+                <div id="quizDraftFileName" class="hint-text" style="margin:0;">Belum ada foto dipilih</div>
+              </div>
+            </div>
+            <input id="quizPhotoInput" type="file" accept="image/*" style="display:none;">
+
+            <div class="field-row">
+              <div class="field-label"><span>Jawaban Benar (Wajib)</span></div>
+              <input id="inpQuizAnswer" type="text" placeholder="Contoh: Kucing, Soekarno, Menara Eiffel">
+            </div>
+
+            <div class="two-col-row">
+              <div class="field-row">
+                <div class="field-label"><span>Sinonim / Alternatif (Koma)</span></div>
+                <input id="inpQuizAliases" type="text" placeholder="cat, meong, kucing persia">
+              </div>
+              <div class="field-row">
+                <div class="field-label"><span>Petunjuk / Kategori</span></div>
+                <input id="inpQuizHint" type="text" placeholder="Contoh: Hewan / Tokoh">
+              </div>
+            </div>
+
+            <div class="btn-grid">
+              <button type="button" id="btnQuizSaveItem" class="action-btn save" style="grid-column: span 2;">➕ SIMPAN KE DAFTAR TEBAK GAMBAR</button>
+              <button type="button" id="btnQuizCancelEdit" class="action-btn secondary" style="display:none; grid-column: span 2;">Batal Edit Soal</button>
+            </div>
+          </div>
+
+          <!-- Klasemen Skor Penonton -->
+          <div class="sec-head-row" style="margin-top:4px;">
+            <div class="sec-title">🏆 KLASEMEN POIN TEBAK GAMBAR</div>
+            <button type="button" id="btnQuizResetScores" class="mini-reset-btn">🗑️ Reset Skor</button>
+          </div>
+          <button type="button" id="btnQuizAwardChampion" class="action-btn color" style="width:100%;">👑 Rajut Foto Juara #1 (Full Color Besar)</button>
+          <div id="quizLeaderboardPanel" class="quiz-lb-panel"></div>
+        </div>
+
+        <!-- Test & Demo -->
+        <div class="sec-card">
+          <div class="sec-title">🧪 UJI COBA LANGSUNG (DEMO / FOTO CUSTOM)</div>
+          <div class="btn-grid">
+            <button id="btnTestMono" class="action-btn mono">⚫ Gift Besar (100%)</button>
+            <button id="btnTestColor" class="action-btn color">🌈 Color Besar (100%)</button>
+            <button id="btnTestChatQueue" class="action-btn join-test">💬 Tes Antre Komen</button>
+            <button id="btnTestJoinSmall" class="action-btn follow-test">👋 Join Kecil (50%)</button>
+            <button id="btnUploadTestPhoto" class="action-btn secondary">📷 Pilih Foto Tes</button>
+            <button id="btnClearBoard" class="action-btn danger">🗑️ Reset Papan</button>
+          </div>
+          <input id="testPhotoInput" type="file" accept="image/*" style="display:none;">
+          <div id="customPhotoHint" class="hint-text">Tip: Penonton bisa komen kata kunci (hadir / ikutan / mau / antre) untuk antre standar, atau kirim Gift untuk versi Full Color.</div>
+        </div>
+
+        <!-- Interactive Host Talking (TTS) -->
+        <div class="sec-card">
+          <div class="sec-title">🎙️ HOST TALKING INTERAKTIF (TTS)</div>
+          <div class="hint-text">Host otomatis membacakan Pembukaan/Hook, Aturan Main, dan Panggilan Antrean foto profil per bagian pendek (tersinkron otomatis dengan overlay Host Talking).</div>
+          <div class="toggle-row">
+            <span>Aktifkan Suara Host Interaktif (TTS)</span>
+            <input id="chkHostTtsEnabled" type="checkbox" checked>
+          </div>
+          <div class="toggle-row">
+            <span>Panggilan Antrean, Progres &amp; Selesai Otomatis</span>
+            <input id="chkHostTtsQueue" type="checkbox" checked>
+          </div>
+          <div class="toggle-row">
+            <span>Ajakan Support Versi Warna (Saat Antrean Standar)</span>
+            <input id="chkHostTtsUpsell" type="checkbox" checked>
+          </div>
+          <div class="btn-grid">
+            <button id="btnSpeakOpening" class="action-btn join-test">🎬 Baca Pembukaan</button>
+            <button id="btnSpeakRules" class="action-btn follow-test">📜 Baca Aturan Main</button>
+            <button id="btnStopHostTts" class="action-btn danger" style="grid-column: span 2;">⏹ Stop Suara Host (TTS)</button>
+          </div>
+        </div>
+
+        <!-- Custom Trigger Rules Manager -->
+        <div class="sec-card vip">
+          <div class="sec-head-row">
+            <div class="sec-title">⚡ ATURAN TRIGGER STRING ART (<span id="ruleCountLbl">0</span>)</div>
+            <button id="btnResetDefaultRules" class="mini-reset-btn" title="Kembalikan aturan bawaan">↺ Default</button>
+          </div>
+          <div class="hint-text">Atur trigger spesifik (Join, Follow, Gift, Share, Like, Chat), jumlah garis, warna, dan ukuran kanvas (Kecil 50% / Besar 100%). Semua perubahan tersimpan otomatis.</div>
+
+          <div id="triggerRulesList" class="rule-list"></div>
+
+          <!-- Add / Edit Trigger Rule Form -->
+          <div id="ruleEditorBox" class="rule-editor-box">
+            <div id="ruleEditorTitle" class="rule-editor-title">➕ TAMBAH ATURAN TRIGGER BARU</div>
+
+            <div class="field-row">
+              <div class="field-label"><span>Jenis Trigger Penonton</span></div>
+              <select id="edRuleType">
+                <option value="join">👋 Join (Penonton Masuk Room)</option>
+                <option value="follow">⭐ Follow (Penonton Mengikuti)</option>
+                <option value="gift">🎁 Gift (Penonton Kirim Hadiah)</option>
+                <option value="share">🚀 Share (Bagikan Live)</option>
+                <option value="like">❤️ Like (Tap-Tap Layar)</option>
+                <option value="chat">💬 Chat / Komentar</option>
+              </select>
+            </div>
+
+            <!-- Condition: Gift -->
+            <div id="edCondGift" class="two-col-row" style="display:none;">
+              <div class="field-row">
+                <div class="field-label"><span>Nama Gift (kosong = semua)</span></div>
+                <input id="edGiftName" type="text" placeholder="Rose, Doughnut, Galaxy">
+              </div>
+              <div class="field-row">
+                <div class="field-label"><span>Min. Koin</span></div>
+                <input id="edMinCoins" type="number" min="1" max="100000" value="1">
+              </div>
+            </div>
+
+            <!-- Condition: Like -->
+            <div id="edCondLike" class="field-row" style="display:none;">
+              <div class="field-label"><span>Minimum Jumlah Like Sekali Tap</span></div>
+              <input id="edMinLikes" type="number" min="1" max="10000" value="10">
+            </div>
+
+            <!-- Condition: Chat -->
+            <div id="edCondChat" class="field-row" style="display:none;">
+              <div class="field-label"><span>Kata Kunci Chat (kosong = semua komentar)</span></div>
+              <input id="edChatKeyword" type="text" placeholder="Contoh: foto, gambar, string">
+            </div>
+
+            <div id="edCondInstant" class="hint-text">Otomatis membuat String Art saat penonton memicu aksi ini di Live.</div>
+
+            <div class="field-row">
+              <div class="field-label">
+                <span>Jumlah Garis (Lines)</span>
+                <span id="edRuleLinesLbl" class="field-val">3000 garis</span>
+              </div>
+              <div class="stepper-row">
+                <button type="button" class="step-btn" data-step-target="edRuleLines" data-step-delta="-100" aria-label="Kurangi garis">−</button>
+                <input id="edRuleLines" class="step-input" type="number" inputmode="numeric" min="400" max="8000" step="100" value="3000">
+                <button type="button" class="step-btn" data-step-target="edRuleLines" data-step-delta="100" aria-label="Tambah garis">+</button>
+              </div>
+            </div>
+
+            <div class="two-col-row">
+              <div class="field-row">
+                <div class="field-label"><span>Warna Benang</span></div>
+                <select id="edRuleColor">
+                  <option value="mono">⚫ Hitam-Putih</option>
+                  <option value="color">🌈 Full Color</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <div class="field-label"><span>Ukuran Kanvas</span></div>
+                <select id="edRuleSize">
+                  <option value="small">📐 Kecil (50%)</option>
+                  <option value="large">🖼️ Besar (100% Gift)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field-label">
+                <span>Jumlah Pin Kanvas (Aturan Ini)</span>
+                <span id="edRulePinsLbl" class="field-val">120 pin</span>
+              </div>
+              <div class="stepper-row">
+                <button type="button" class="step-btn" data-step-target="edRulePins" data-step-delta="-10" aria-label="Kurangi pin aturan">−</button>
+                <input id="edRulePins" class="step-input" type="number" inputmode="numeric" min="40" max="360" step="5" value="120">
+                <button type="button" class="step-btn" data-step-target="edRulePins" data-step-delta="10" aria-label="Tambah pin aturan">+</button>
+              </div>
+            </div>
+
+            <div class="btn-grid">
+              <button id="btnSaveRule" class="action-btn save" style="grid-column: span 2;">➕ TAMBAH ATURAN</button>
+              <button id="btnCancelEditRule" class="action-btn secondary" style="display:none; grid-column: span 2;">Batal Edit</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quality & Speed -->
+        <div class="sec-card">
+          <div class="sec-title">🧵 KUALITAS RAJUTAN & KECEPATAN</div>
+          <div class="field-row">
+            <div class="field-label"><span>Mode Benang Full Color</span></div>
+            <select id="selColorMode">
+              <option value="cmyk">CMYK (Cyan + Magenta + Kuning + Hitam) - Paling Tajam</option>
+              <option value="cmy">CMY (Cyan + Magenta + Kuning) - Warna Cerah</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field-label">
+              <span>Default Pin Kanvas Besar (100%)</span>
+              <span id="lblPinCount" class="field-val">200 pin</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="step-btn" data-step-target="rngPinCount" data-step-delta="-10" aria-label="Kurangi pin besar">−</button>
+              <input id="rngPinCount" class="step-input" type="number" inputmode="numeric" min="60" max="360" step="10" value="200">
+              <button type="button" class="step-btn" data-step-target="rngPinCount" data-step-delta="10" aria-label="Tambah pin besar">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">
+              <span>Default Pin Kanvas Kecil (50%)</span>
+              <span id="lblSmallPinCount" class="field-val">120 pin</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="step-btn" data-step-target="rngSmallPinCount" data-step-delta="-10" aria-label="Kurangi pin kecil">−</button>
+              <input id="rngSmallPinCount" class="step-input" type="number" inputmode="numeric" min="40" max="280" step="10" value="120">
+              <button type="button" class="step-btn" data-step-target="rngSmallPinCount" data-step-delta="10" aria-label="Tambah pin kecil">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">
+              <span>Ketebalan Benang (Line Weight)</span>
+              <span id="lblLineWeight" class="field-val">12</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="step-btn" data-step-target="rngLineWeight" data-step-delta="-1" aria-label="Kurangi ketebalan">−</button>
+              <input id="rngLineWeight" class="step-input" type="number" inputmode="numeric" min="4" max="24" step="1" value="12">
+              <button type="button" class="step-btn" data-step-target="rngLineWeight" data-step-delta="1" aria-label="Tambah ketebalan">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">
+              <span>Kecepatan Rajut (Garis / Frame)</span>
+              <span id="lblSpeed" class="field-val">80 garis/frame</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="step-btn" data-step-target="rngSpeed" data-step-delta="-10" aria-label="Kurangi kecepatan">−</button>
+              <input id="rngSpeed" class="step-input" type="number" inputmode="numeric" min="10" max="300" step="10" value="80">
+              <button type="button" class="step-btn" data-step-target="rngSpeed" data-step-delta="10" aria-label="Tambah kecepatan">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">
+              <span>Jeda ke Antrean Berikutnya</span>
+              <span id="lblQueueDelaySec" class="field-val">Langsung (0 dtk)</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="step-btn" data-step-target="rngQueueDelaySec" data-step-delta="-0.5" aria-label="Kurangi jeda antrean">−</button>
+              <input id="rngQueueDelaySec" class="step-input" type="number" inputmode="decimal" min="0" max="5" step="0.5" value="0">
+              <button type="button" class="step-btn" data-step-target="rngQueueDelaySec" data-step-delta="0.5" aria-label="Tambah jeda antrean">+</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">
+              <span>Jeda Auto-Loop (Saat Antrean Kosong)</span>
+              <span id="lblShowcaseSec" class="field-val">3 detik</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="step-btn" data-step-target="rngShowcaseSec" data-step-delta="-0.5" aria-label="Kurangi jeda loop">−</button>
+              <input id="rngShowcaseSec" class="step-input" type="number" inputmode="decimal" min="0" max="15" step="0.5" value="3">
+              <button type="button" class="step-btn" data-step-target="rngShowcaseSec" data-step-delta="0.5" aria-label="Tambah jeda loop">+</button>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <span>Animasi Tangan & Jarum Rajut saat Merajut</span>
+            <input id="chkShowHandAnim" type="checkbox" checked>
+          </div>
+          <div class="toggle-row">
+            <span>Prioritaskan Gift Besar / Full Color di Antrean</span>
+            <input id="chkPriorityVip" type="checkbox" checked>
+          </div>
+          <div class="toggle-row">
+            <span>Background Transparan (Mode Overlay Kamera)</span>
+            <input id="chkTransparentBg" type="checkbox">
+          </div>
+          <div class="toggle-row">
+            <span>Tampilkan Filter Channel C/M/Y/K saat Full Color</span>
+            <input id="chkShowChannelFilter" type="checkbox" checked>
+          </div>
+          <div class="toggle-row">
+            <span>Efek Suara Rajutan & Selebrasi</span>
+            <input id="chkSound" type="checkbox" checked>
+          </div>
+        </div>
+
+        <!-- Room Connection -->
+        <div class="sec-card">
+          <div class="sec-title">📡 KONEKSI ROOM TIKTOK LIVE</div>
+          <div class="inline-input-row">
+            <input id="inpRoomName" type="text" placeholder="username_tiktok">
+            <button id="btnConnectRoom">SAMBUNG</button>
+          </div>
+        </div>
+
+        <button id="btnSaveSettings" class="action-btn save">💾 SIMPAN PERMANEN PENGATURAN</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/games/stringart.js?v=1798780458972"></script>
+</body>
+</html>

@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Colab Live Tamu — Mode APK</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --surface: #111827;
+      --surface-2: #192338;
+      --border: rgba(255, 255, 255, 0.11);
+      --cyan: #25f4ee;
+      --red: #fe2c55;
+      --green: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: radial-gradient(circle at top center, #172038 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .shell {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 12px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .camera-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 500px;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #050810;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .camera-card.on-air {
+      border-color: var(--red);
+      box-shadow: 0 0 0 2px rgba(254, 44, 85, 0.35), 0 18px 42px rgba(254, 44, 85, 0.25);
+    }
+    video#localVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #050810;
+      transform: scaleX(-1);
+    }
+    video#localVideo.rear { transform: scaleX(1); }
+    .camera-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(13, 19, 35, 0.92), rgba(7, 10, 18, 0.96));
+    }
+    .camera-placeholder.hidden { display: none; }
+    .cam-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(37, 244, 238, 0.12);
+      border: 1px solid rgba(37, 244, 238, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 25px;
+    }
+    .camera-top-overlay {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .camera-top-overlay.pip-left {
+      align-items: flex-end;
+    }
+    .pill-live {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(254, 44, 85, 0.92);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .pill-live.show { display: inline-flex; }
+    .host-pip-card {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 102px;
+      aspect-ratio: 3 / 4;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #060a14;
+      border: 2px solid var(--cyan);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58);
+      z-index: 6;
+      display: none;
+    }
+    .host-pip-card.show { display: block; }
+    .host-pip-card.left {
+      right: auto;
+      left: 12px;
+    }
+    video#hostPipVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #060a14;
+    }
+    .host-pip-tools {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      right: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      z-index: 2;
+    }
+    .pip-mini-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(8, 12, 22, 0.72);
+      color: #fff;
+      font-size: 11px;
+      line-height: 1;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pip-mini-btn.muted {
+      background: rgba(239, 68, 68, 0.88);
+    }
+    .host-pip-label {
+      position: absolute;
+      left: 5px;
+      right: 5px;
+      bottom: 5px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(8, 12, 22, 0.78);
+      border: 1px solid rgba(37, 244, 238, 0.45);
+      color: #e2e8f0;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 2;
+    }
+    img#hostPipRelayImg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      background: #060a14;
+      z-index: 1;
+    }
+    img#hostPipRelayImg.active {
+      display: block;
+    }
+    .host-pip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      flex-shrink: 0;
+    }
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: rgba(17, 24, 39, 0.85);
+      color: var(--cyan);
+    }
+    .camera-controls {
+      position: absolute;
+      bottom: 12px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+    }
+    .ctrl-btn {
+      min-width: 48px;
+      height: 48px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .ctrl-btn.off {
+      background: rgba(239, 68, 68, 0.88);
+    }
+    .ctrl-btn.music-on {
+      background: rgba(34, 197, 94, 0.90);
+      border-color: rgba(187, 247, 208, 0.85);
+      color: #03150a;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .status-box {
+      border-radius: 14px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      background: rgba(37, 244, 238, 0.10);
+      border: 1px solid rgba(37, 244, 238, 0.35);
+      color: #cffafe;
+      display: none;
+    }
+    .status-box.show { display: block; }
+    .status-box.waiting {
+      background: rgba(250, 204, 21, 0.12);
+      border-color: rgba(250, 204, 21, 0.45);
+      color: #fef08a;
+    }
+    .status-box.gift {
+      background: rgba(244, 114, 182, 0.13);
+      border-color: rgba(244, 114, 182, 0.5);
+      color: #fbcfe8;
+    }
+    .status-box.approved {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #bbf7d0;
+    }
+    .status-box.error {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .field input {
+      width: 100%;
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--surface-2);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 0 13px;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--cyan); }
+    .slot-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .slot-btn {
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: var(--surface-2);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .slot-btn.active {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--green);
+      color: #86efac;
+    }
+    .primary-btn {
+      width: 100%;
+      min-height: 50px;
+      border: none;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #041016;
+      background: linear-gradient(135deg, var(--cyan), #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .primary-btn.danger {
+      color: #fff;
+      background: linear-gradient(135deg, var(--red), #dc2626);
+    }
+    .primary-btn:disabled { opacity: 0.55; }
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+      text-align: center;
+    }
+    .karaoke-card {
+      background: linear-gradient(180deg, rgba(20, 29, 49, 0.96), var(--surface));
+      border: 1px solid rgba(37, 244, 238, 0.24);
+      border-radius: 18px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .karaoke-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .karaoke-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mix-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: rgba(148, 163, 184, 0.16);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .mix-pill.active {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: rgba(34, 197, 94, 0.7);
+      color: #86efac;
+    }
+    .karaoke-track-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .karaoke-pick-btn {
+      min-height: 44px;
+      padding: 0 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(37, 244, 238, 0.45);
+      background: rgba(37, 244, 238, 0.14);
+      color: var(--cyan);
+      font-size: 12.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .karaoke-file-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .karaoke-transport {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .k-btn {
+      min-width: 44px;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--surface-2);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .k-btn.playing {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      border-color: rgba(187, 247, 208, 0.75);
+      color: #03150a;
+    }
+    .k-btn.loop-on {
+      background: rgba(37, 244, 238, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .k-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .karaoke-time {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .karaoke-seek {
+      width: 100%;
+      accent-color: var(--cyan);
+      height: 22px;
+      margin: 0;
+    }
+    .mixer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mixer-slider-box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mixer-slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .mixer-slider-box input[type="range"] {
+      width: 100%;
+      accent-color: var(--green);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="camera-card" id="cameraCard">
+      <video id="localVideo" autoplay playsinline muted poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+      <div class="camera-placeholder" id="camPlaceholder">
+        <div class="cam-icon">📷</div>
+        <div style="font-size:14px;font-weight:800;">Pratinjau Kamera Tamu</div>
+        <div style="font-size:12px;color:#94a3b8;max-width:260px;">
+          Ketuk tombol di bawah untuk menyalakan kamera depan &amp; mikrofon.
+        </div>
+        <button type="button" class="ctrl-btn" id="btnStartCam" style="margin-top:6px;background:rgba(37,244,238,0.18);border-color:#25f4ee;color:#25f4ee;">
+          Aktifkan Kamera
+        </button>
+      </div>
+      <div class="camera-top-overlay" id="cameraTopOverlay">
+        <div class="pill-live" id="livePill">● ON AIR <span id="liveTimer">00:00</span></div>
+        <div class="badge" id="hostMuteBadge" style="display:none;background:rgba(239,68,68,0.88);color:#fff;border-color:#fff;">🔇 Di-mute Host</div>
+      </div>
+      <div class="host-pip-card" id="hostPipCard" title="Kamera Host">
+        <video id="hostPipVideo" autoplay playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+        <img id="hostPipRelayImg" alt="" />
+        <div class="host-pip-tools">
+          <button type="button" class="pip-mini-btn" id="btnPipSwap" title="Pindah Pojok Kiri/Kanan">⇄</button>
+          <button type="button" class="pip-mini-btn" id="btnPipAudio" title="Suara Host">🔊</button>
+        </div>
+        <div class="host-pip-label">
+          <span class="host-pip-dot"></span>
+          <span id="hostPipName">HOST</span>
+        </div>
+      </div>
+      <div class="camera-controls">
+        <button type="button" class="ctrl-btn" id="btnFlip">🔄 Balik</button>
+        <button type="button" class="ctrl-btn" id="btnMic">🎙️ Mic ON</button>
+        <button type="button" class="ctrl-btn" id="btnMusic" title="Matikan peredam gema agar suara musik speaker + nyanyian masuk ke Host">🎵 Musik OFF</button>
+        <button type="button" class="ctrl-btn" id="btnCam">📹 Cam ON</button>
+        <button type="button" class="ctrl-btn" id="btnFloatPip" style="display:none;" title="Mode Mengambang (PiP) agar tetap hidup saat buka aplikasi lain">🪟 PiP</button>
+      </div>
+    </div>
+
+    <div class="status-box" id="statusBox"></div>
+
+    <div class="card">
+      <div class="field">
+        <label for="roomInput">Room Host TikTok (tanpa @)</label>
+        <input id="roomInput" type="text" placeholder="contoh: namahost" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Slot Kamera Colab (jika Host buka Multi Tamu)</label>
+        <div class="slot-row" id="slotSelectorRow">
+          <button type="button" class="slot-btn active" data-slot="1">Slot 1</button>
+          <button type="button" class="slot-btn" data-slot="2">Slot 2</button>
+          <button type="button" class="slot-btn" data-slot="3">Slot 3</button>
+          <button type="button" class="slot-btn" data-slot="4">Slot 4</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="usernameInput">Username TikTok Kamu (untuk ACC &amp; cek Gift)</label>
+        <input id="usernameInput" type="text" placeholder="contoh: penonton_keren" autocomplete="off" />
+      </div>
+      <button type="button" class="primary-btn" id="btnJoin">
+        🎥 Minta Gabung Live (Tanpa PIN)
+      </button>
+      <button type="button" class="primary-btn danger" id="btnLeave" style="display:none;">
+        ⏹️ Keluar / Batalkan Colab
+      </button>
+      <div class="hint">
+        Kamera hanya tampil di layar Host setelah kamu di-<b>ACC</b> oleh Host.<br/>
+        Tips Chrome HP: gunakan tombol <b>🪟 PiP</b> atau <b>Layar Terpisah (Split Screen)</b> agar kamera tetap aktif saat membuka aplikasi lain.
+      </div>
+    </div>
+
+    <div class="karaoke-card" id="karaokeCard">
+      <div class="karaoke-header">
+        <div class="karaoke-title">🎵 Pemutar Musik / Karaoke (MP3)</div>
+        <div class="mix-pill" id="karaokeMixBadge">🎧 Headphone OK</div>
+      </div>
+      <div class="karaoke-track-row">
+        <button type="button" class="karaoke-pick-btn" id="btnPickMp3">📂 Pilih MP3</button>
+        <div class="karaoke-file-name" id="karaokeFileName">Belum ada lagu dipilih</div>
+      </div>
+      <div class="karaoke-transport">
+        <button type="button" class="k-btn" id="btnKaraokePlay" disabled>▶ Putar</button>
+        <button type="button" class="k-btn" id="btnKaraokeStop" disabled>⏹</button>
+        <button type="button" class="k-btn" id="btnKaraokeLoop" title="Ulangi lagu otomatis">🔁</button>
+        <div class="karaoke-time" id="karaokeTime">00:00 / 00:00</div>
+      </div>
+      <input type="range" class="karaoke-seek" id="karaokeSeek" min="0" max="100" value="0" step="0.1" disabled />
+      <div class="mixer-grid">
+        <div class="mixer-slider-box">
+          <div class="mixer-slider-label">
+            <span>🎵 Musik</span>
+            <span id="musicVolLabel">75%</span>
+          </div>
+          <input type="range" id="musicVolSlider" min="0" max="100" value="75" />
+        </div>
+        <div class="mixer-slider-box">
+          <div class="mixer-slider-label">
+            <span>🎙️ Vokal Mic</span>
+            <span id="micVolLabel">115%</span>
+          </div>
+          <input type="range" id="micVolSlider" min="0" max="180" value="115" />
+        </div>
+      </div>
+      <div class="hint" style="text-align:left;">
+        Suara MP3 &amp; vokal mik langsung tercampur digital ke Live Host meskipun pakai <b>Headphone</b>.
+      </div>
+      <input type="file" id="karaokeFileInput" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" style="display:none;" />
+    </div>
+  </div>
+  <audio id="karaokeAudio" playsinline preload="metadata" style="display:none;"></audio>
+
+  <script>
+    (function () {
+      const qs = new URLSearchParams(window.location.search);
+      const source = (qs.get('source') === 'web') ? 'web' : 'apk';
+      const initialRoom = (qs.get('room') || '').trim().replace(/^@+/, '');
+      const initialUser = (qs.get('username') || '').trim().replace(/^@+/, '');
+      const autoConnect = qs.get('autoconnect') === '1';
+      const audioCapable = qs.get('audioCapable') !== '0';
+
+      function normalizeServerOrigin(raw) {
+        let s = String(raw || '').trim();
+        if (!s) return 'https://game-tiktok.onrender.com';
+        if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+        return s.replace(/\/+$/, '');
+      }
+
+      const serverOrigin = normalizeServerOrigin(qs.get('server'));
+      const roomInput = document.getElementById('roomInput');
+      const usernameInput = document.getElementById('usernameInput');
+      const btnJoin = document.getElementById('btnJoin');
+      const btnLeave = document.getElementById('btnLeave');
+      const btnStartCam = document.getElementById('btnStartCam');
+      const btnFlip = document.getElementById('btnFlip');
+      const btnMic = document.getElementById('btnMic');
+      const btnMusic = document.getElementById('btnMusic');
+      const btnCam = document.getElementById('btnCam');
+      const btnFloatPip = document.getElementById('btnFloatPip');
+      const localVideo = document.getElementById('localVideo');
+      const camPlaceholder = document.getElementById('camPlaceholder');
+      const cameraCard = document.getElementById('cameraCard');
+      const statusBox = document.getElementById('statusBox');
+      const livePill = document.getElementById('livePill');
+      const liveTimer = document.getElementById('liveTimer');
+      const hostMuteBadge = document.getElementById('hostMuteBadge');
+      const cameraTopOverlay = document.getElementById('cameraTopOverlay');
+      const hostPipCard = document.getElementById('hostPipCard');
+      const hostPipVideo = document.getElementById('hostPipVideo');
+      const hostPipRelayImg = document.getElementById('hostPipRelayImg');
+      const hostPipName = document.getElementById('hostPipName');
+      const btnPipSwap = document.getElementById('btnPipSwap');
+      const btnPipAudio = document.getElementById('btnPipAudio');
+      const btnPickMp3 = document.getElementById('btnPickMp3');
+      const karaokeFileInput = document.getElementById('karaokeFileInput');
+      const karaokeAudio = document.getElementById('karaokeAudio');
+      const karaokeFileName = document.getElementById('karaokeFileName');
+      const karaokeMixBadge = document.getElementById('karaokeMixBadge');
+      const btnKaraokePlay = document.getElementById('btnKaraokePlay');
+      const btnKaraokeStop = document.getElementById('btnKaraokeStop');
+      const btnKaraokeLoop = document.getElementById('btnKaraokeLoop');
+      const karaokeTime = document.getElementById('karaokeTime');
+      const karaokeSeek = document.getElementById('karaokeSeek');
+      const musicVolSlider = document.getElementById('musicVolSlider');
+      const musicVolLabel = document.getElementById('musicVolLabel');
+      const micVolSlider = document.getElementById('micVolSlider');
+      const micVolLabel = document.getElementById('micVolLabel');
+
+      function safeStorageGet(k) {
+        try { return localStorage.getItem(k) || ''; } catch (_) { return ''; }
+      }
+      function safeStorageSet(k, v) {
+        try { localStorage.setItem(k, v); } catch (_) {}
+      }
+
+      const slotBtns = Array.from(document.querySelectorAll('.slot-btn'));
+      let selectedSlot = 1;
+
+      function parseRoomAndSlot(rawRoom) {
+        const clean = String(rawRoom || '').trim().replace(/^@+/, '').toLowerCase();
+        const m = clean.match(/^(.*)-([2-6])$/);
+        if (m && m[1]) {
+          return { base: m[1], slot: parseInt(m[2], 10) || 1 };
+        }
+        return { base: clean, slot: null };
+      }
+
+      function syncSlotButtonsUi() {
+        slotBtns.forEach((btn) => {
+          const s = parseInt(btn.getAttribute('data-slot') || '1', 10) || 1;
+          btn.classList.toggle('active', s === selectedSlot);
+        });
+      }
+
+      function getEffectiveRoomName() {
+        const parsed = parseRoomAndSlot(roomInput.value);
+        if (!parsed.base) return '';
+        if (parsed.slot !== null) return parsed.base + '-' + parsed.slot;
+        return selectedSlot > 1 ? (parsed.base + '-' + selectedSlot) : parsed.base;
+      }
+
+      const rawInitRoom = initialRoom || safeStorageGet('colab_last_room') || '';
+      const parsedInit = parseRoomAndSlot(rawInitRoom);
+      roomInput.value = parsedInit.base;
+      selectedSlot = parsedInit.slot || (parseInt(qs.get('slot') || safeStorageGet('colab_last_slot') || '1', 10) || 1);
+      if (selectedSlot < 1 || selectedSlot > 4) selectedSlot = 1;
+      syncSlotButtonsUi();
+      slotBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedSlot = parseInt(btn.getAttribute('data-slot') || '1', 10) || 1;
+          safeStorageSet('colab_last_slot', String(selectedSlot));
+          const p = parseRoomAndSlot(roomInput.value);
+          if (p.slot !== null) roomInput.value = p.base;
+          syncSlotButtonsUi();
+        });
+      });
+      usernameInput.value = initialUser || safeStorageGet('colab_last_user') || '';
+
+      let localStream = null;
+      let hostRemoteStream = null;
+      let facingMode = 'user';
+      let micEnabled = true;
+      let camEnabled = true;
+      let musicMode = safeStorageGet('colab_music_mode') === '1';
+      let hostMutedMe = false;
+      let hostAudioMuted = false;
+      let hostPipLeft = safeStorageGet('colab_host_pip_pos') === 'left';
+      let audioCaptureUnavailable = false;
+      let socket = null;
+      let pc = null;
+      let remoteDescReady = false;
+      let pendingRemoteCandidates = [];
+      let iceConfigLoaded = false;
+      let iceProvider = 'default-stun';
+      let guestReconnectTimer = null;
+      let iceDisconnectTimer = null;
+      let guestRetryCount = 0;
+      let currentStatus = 'idle';
+      let liveStartMs = 0;
+      let timerInterval = null;
+      let audioCtx = null;
+      let mixerDest = null;
+      let mixerLimiter = null;
+      let musicSourceNode = null;
+      let musicMonitorGain = null;
+      let musicSendGain = null;
+      let micSourceNode = null;
+      let micGainNode = null;
+      let mixedAudioTrack = null;
+      let audioMixerActive = false;
+      let karaokeObjectUrl = null;
+      let karaokeHasFile = false;
+      let karaokeLoop = false;
+      let karaokeIsSeeking = false;
+      let karaokeMusicVol = 0.75;
+      let karaokeMicVol = 1.15;
+      let karaokeUseBuffer = false;
+      let karaokeAudioBuffer = null;
+      let karaokeBufferSource = null;
+      let karaokeBufferPlaying = false;
+      let karaokeBufferStartedAt = 0;
+      let karaokeBufferOffset = 0;
+      let karaokeUserWantsPlay = false;
+      let karaokeTicker = null;
+      let iceServers = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ];
+
+      function applyHostPipPosition() {
+        hostPipCard.classList.toggle('left', hostPipLeft);
+        cameraTopOverlay.classList.toggle('pip-left', hostPipLeft);
+      }
+
+      function syncHostAudioBtn() {
+        btnPipAudio.textContent = hostAudioMuted ? '🔇' : '🔊';
+        btnPipAudio.classList.toggle('muted', hostAudioMuted);
+        if (hostPipVideo) hostPipVideo.muted = hostAudioMuted;
+      }
+
+      function hideHostPip() {
+        if (hostPipVideo) hostPipVideo.srcObject = null;
+        if (hostPipRelayImg) {
+          hostPipRelayImg.classList.remove('active');
+          hostPipRelayImg.removeAttribute('src');
+        }
+        hostRemoteStream = null;
+        hostPipCard.classList.remove('show');
+      }
+
+      function playHostPipVideo() {
+        if (!hostPipVideo) return;
+        hostPipVideo.muted = hostAudioMuted;
+        const playPromise = hostPipVideo.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            hostAudioMuted = true;
+            syncHostAudioBtn();
+            hostPipVideo.play().catch(() => {});
+          });
+        }
+      }
+
+      applyHostPipPosition();
+      syncHostAudioBtn();
+
+      function notifyAndroid(status, msg) {
+        try {
+          if (window.AndroidGuestColab && typeof window.AndroidGuestColab.onStatusChanged === 'function') {
+            window.AndroidGuestColab.onStatusChanged(String(status || ''), String(msg || ''));
+          }
+        } catch (_) {}
+      }
+
+      function setStatus(type, text) {
+        statusBox.className = 'status-box show ' + (type || '');
+        statusBox.textContent = text;
+        notifyAndroid(type, text);
+      }
+
+      function stopTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = null;
+        livePill.classList.remove('show');
+        cameraCard.classList.remove('on-air');
+      }
+
+      function startTimer() {
+        stopTimer();
+        liveStartMs = Date.now();
+        livePill.classList.add('show');
+        cameraCard.classList.add('on-air');
+        timerInterval = setInterval(() => {
+          const sec = Math.max(0, Math.floor((Date.now() - liveStartMs) / 1000));
+          const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+          const ss = String(sec % 60).padStart(2, '0');
+          liveTimer.textContent = mm + ':' + ss;
+        }, 1000);
+      }
+
+      function syncMicButtonUi() {
+        const hasAudio = Boolean(localStream && localStream.getAudioTracks().length > 0);
+        const active = hasAudio && micEnabled;
+        btnMic.textContent = active ? '🎙️ Mic ON' : '🔇 Mic OFF';
+        btnMic.classList.toggle('off', !active);
+      }
+
+      function formatAudioTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00';
+        const s = Math.floor(sec);
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return mm + ':' + ss;
+      }
+
+      function updateMixerGains() {
+        const effectiveMic = micEnabled && !hostMutedMe;
+        if (musicMonitorGain) {
+          musicMonitorGain.gain.value = karaokeMusicVol;
+        }
+        if (musicSendGain) {
+          musicSendGain.gain.value = hostMutedMe ? 0 : karaokeMusicVol;
+        }
+        if (micGainNode) {
+          micGainNode.gain.value = effectiveMic ? karaokeMicVol : 0;
+        }
+        if (mixedAudioTrack) {
+          mixedAudioTrack.enabled = !hostMutedMe;
+        }
+      }
+
+      function getOutgoingAudioTrack() {
+        if (audioMixerActive && mixedAudioTrack && mixedAudioTrack.readyState === 'live') {
+          return mixedAudioTrack;
+        }
+        return (localStream && localStream.getAudioTracks && localStream.getAudioTracks()[0]) || null;
+      }
+
+      function rebindMicToMixer() {
+        if (!audioMixerActive || !audioCtx || !micGainNode) return;
+        if (micSourceNode) {
+          try { micSourceNode.disconnect(); } catch (_) {}
+          micSourceNode = null;
+        }
+        const rawMicTrack = localStream && localStream.getAudioTracks ? localStream.getAudioTracks()[0] : null;
+        if (rawMicTrack && rawMicTrack.readyState === 'live') {
+          try {
+            micSourceNode = audioCtx.createMediaStreamSource(new MediaStream([rawMicTrack]));
+            micSourceNode.connect(micGainNode);
+          } catch (_) {}
+        }
+        updateMixerGains();
+      }
+
+      async function syncOutgoingAudioToPc() {
+        if (!pc) return;
+        const outAudio = getOutgoingAudioTrack();
+        if (!outAudio) return;
+        try {
+          const senders = pc.getSenders();
+          let replaced = false;
+          for (const sender of senders) {
+            if (sender.track && sender.track.kind === 'audio') {
+              await sender.replaceTrack(outAudio);
+              replaced = true;
+            }
+          }
+          if (!replaced) {
+            const transceivers = pc.getTransceivers ? pc.getTransceivers() : [];
+            for (const tr of transceivers) {
+              if (tr.receiver && tr.receiver.track && tr.receiver.track.kind === 'audio' && tr.sender) {
+                await tr.sender.replaceTrack(outAudio);
+                break;
+              }
+            }
+          }
+          await applySmoothVideoBitrate(pc);
+        } catch (_) {}
+      }
+
+      function attachHtmlAudioToMixer() {
+        if (!audioCtx || !musicMonitorGain || !musicSendGain || musicSourceNode) return;
+        try {
+          musicSourceNode = audioCtx.createMediaElementSource(karaokeAudio);
+          musicSourceNode.connect(musicMonitorGain);
+          musicSourceNode.connect(musicSendGain);
+        } catch (_) {}
+      }
+
+      async function ensureAudioMixerReady() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          if (!audioCtx) {
+            audioCtx = new AudioCtx();
+            mixerDest = audioCtx.createMediaStreamDestination();
+            mixerLimiter = audioCtx.createDynamicsCompressor();
+            mixerLimiter.threshold.value = -6;
+            mixerLimiter.knee.value = 12;
+            mixerLimiter.ratio.value = 6;
+            mixerLimiter.attack.value = 0.005;
+            mixerLimiter.release.value = 0.15;
+            mixerLimiter.connect(mixerDest);
+
+            musicMonitorGain = audioCtx.createGain();
+            musicSendGain = audioCtx.createGain();
+            micGainNode = audioCtx.createGain();
+
+            musicMonitorGain.connect(audioCtx.destination);
+            musicSendGain.connect(mixerLimiter);
+            micGainNode.connect(mixerLimiter);
+
+            mixedAudioTrack = mixerDest.stream.getAudioTracks()[0] || null;
+            audioMixerActive = Boolean(mixedAudioTrack);
+          }
+          if (audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+          }
+          rebindMicToMixer();
+          if (karaokeMixBadge) {
+            karaokeMixBadge.textContent = '🎛️ Mix Digital ON';
+            karaokeMixBadge.classList.add('active');
+          }
+          await syncOutgoingAudioToPc();
+          return audioMixerActive;
+        } catch (err) {
+          setStatus('error', 'Mixer audio gagal diinisialisasi: ' + (err && err.message ? err.message : 'Browser tidak mendukung'));
+          return false;
+        }
+      }
+
+      function getKaraokeDuration() {
+        if (karaokeUseBuffer) {
+          return karaokeAudioBuffer ? (karaokeAudioBuffer.duration || 0) : 0;
+        }
+        return isFinite(karaokeAudio.duration) ? karaokeAudio.duration : 0;
+      }
+
+      function getKaraokeCurrentTime() {
+        if (karaokeUseBuffer) {
+          if (!karaokeAudioBuffer) return 0;
+          const dur = karaokeAudioBuffer.duration || 0;
+          if (!karaokeBufferPlaying || !audioCtx) return Math.max(0, Math.min(karaokeBufferOffset, dur));
+          const elapsed = karaokeBufferOffset + Math.max(0, audioCtx.currentTime - karaokeBufferStartedAt);
+          if (karaokeLoop && dur > 0) return elapsed % dur;
+          return Math.max(0, Math.min(elapsed, dur));
+        }
+        return karaokeAudio.currentTime || 0;
+      }
+
+      function isKaraokePlaying() {
+        if (karaokeUseBuffer) return karaokeHasFile && karaokeBufferPlaying;
+        return karaokeHasFile && !karaokeAudio.paused && !karaokeAudio.ended;
+      }
+
+      function updateKaraokeTimeUi() {
+        const dur = getKaraokeDuration();
+        const cur = getKaraokeCurrentTime();
+        if (!karaokeIsSeeking && karaokeSeek) {
+          karaokeSeek.value = (isFinite(dur) && dur > 0) ? String((cur / dur) * 100) : '0';
+        }
+        if (!karaokeIsSeeking && karaokeTime) {
+          karaokeTime.textContent = formatAudioTime(cur) + ' / ' + formatAudioTime(dur);
+        }
+      }
+
+      function syncKaraokeUi() {
+        const playing = isKaraokePlaying();
+        if (btnKaraokePlay) {
+          btnKaraokePlay.disabled = !karaokeHasFile;
+          btnKaraokePlay.textContent = playing ? '⏸ Jeda' : '▶ Putar';
+          btnKaraokePlay.classList.toggle('playing', playing);
+        }
+        if (btnKaraokeStop) btnKaraokeStop.disabled = !karaokeHasFile;
+        if (karaokeSeek) karaokeSeek.disabled = !karaokeHasFile;
+        if (btnKaraokeLoop) btnKaraokeLoop.classList.toggle('loop-on', karaokeLoop);
+      }
+
+      function stopBufferNodeOnly() {
+        if (karaokeBufferSource) {
+          try { karaokeBufferSource.onended = null; } catch (_) {}
+          try { karaokeBufferSource.stop(); } catch (_) {}
+          try { karaokeBufferSource.disconnect(); } catch (_) {}
+          karaokeBufferSource = null;
+        }
+      }
+
+      function startKaraokeTicker() {
+        if (karaokeTicker) return;
+        karaokeTicker = setInterval(() => {
+          if (karaokeUserWantsPlay && audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          if (!karaokeUseBuffer && karaokeUserWantsPlay && karaokeHasFile && karaokeAudio.paused && !karaokeAudio.ended) {
+            karaokeAudio.play().catch(() => {});
+          }
+          if (karaokeHasFile) {
+            updateKaraokeTimeUi();
+          }
+        }, 300);
+      }
+
+      function stopKaraokeTicker() {
+        if (karaokeTicker) {
+          clearInterval(karaokeTicker);
+          karaokeTicker = null;
+        }
+      }
+
+      function startBufferPlayback(fromOffset) {
+        if (!audioCtx || !karaokeAudioBuffer || !musicMonitorGain || !musicSendGain) return false;
+        stopBufferNodeOnly();
+        const dur = karaokeAudioBuffer.duration || 0;
+        const safeOffset = dur > 0.08 ? Math.max(0, Math.min(fromOffset, dur - 0.05)) : 0;
+        const src = audioCtx.createBufferSource();
+        src.buffer = karaokeAudioBuffer;
+        src.loop = karaokeLoop;
+        src.connect(musicMonitorGain);
+        src.connect(musicSendGain);
+        src.onended = () => {
+          if (karaokeBufferSource !== src) return;
+          karaokeBufferSource = null;
+          if (!karaokeLoop) {
+            karaokeBufferPlaying = false;
+            karaokeUserWantsPlay = false;
+            karaokeBufferOffset = 0;
+            syncKaraokeUi();
+            updateKaraokeTimeUi();
+          }
+        };
+        karaokeBufferSource = src;
+        karaokeBufferOffset = safeOffset;
+        karaokeBufferStartedAt = audioCtx.currentTime;
+        karaokeBufferPlaying = true;
+        karaokeUserWantsPlay = true;
+        src.start(0, safeOffset);
+        startKaraokeTicker();
+        syncKaraokeUi();
+        updateKaraokeTimeUi();
+        return true;
+      }
+
+      function pauseKaraokePlayback() {
+        karaokeUserWantsPlay = false;
+        if (karaokeUseBuffer) {
+          karaokeBufferOffset = getKaraokeCurrentTime();
+          stopBufferNodeOnly();
+          karaokeBufferPlaying = false;
+        } else {
+          try { karaokeAudio.pause(); } catch (_) {}
+        }
+        syncKaraokeUi();
+        updateKaraokeTimeUi();
+      }
+
+      function stopKaraokePlayback(resetTime) {
+        karaokeUserWantsPlay = false;
+        if (karaokeUseBuffer) {
+          stopBufferNodeOnly();
+          karaokeBufferPlaying = false;
+          if (resetTime) karaokeBufferOffset = 0;
+        } else {
+          try {
+            karaokeAudio.pause();
+            if (resetTime) karaokeAudio.currentTime = 0;
+          } catch (_) {}
+        }
+        syncKaraokeUi();
+        updateKaraokeTimeUi();
+      }
+
+      function ensureKaraokeKeepPlaying() {
+        if (audioCtx && audioCtx.state === 'suspended' && (karaokeUserWantsPlay || audioMixerActive)) {
+          audioCtx.resume().catch(() => {});
+        }
+        if (!karaokeUserWantsPlay || !karaokeHasFile) return;
+        if (karaokeUseBuffer) {
+          if (!karaokeBufferPlaying && karaokeAudioBuffer) {
+            startBufferPlayback(karaokeBufferOffset);
+          }
+        } else {
+          if (karaokeAudio.paused && !karaokeAudio.ended) {
+            karaokeAudio.play().catch(() => {});
+          }
+        }
+      }
+
+      function disposeKaraokeResources() {
+        stopKaraokeTicker();
+        stopKaraokePlayback(true);
+        karaokeAudioBuffer = null;
+        karaokeUseBuffer = false;
+        if (karaokeObjectUrl) {
+          try { URL.revokeObjectURL(karaokeObjectUrl); } catch (_) {}
+          karaokeObjectUrl = null;
+        }
+        if (micSourceNode) {
+          try { micSourceNode.disconnect(); } catch (_) {}
+          micSourceNode = null;
+        }
+        if (audioCtx) {
+          try { audioCtx.close(); } catch (_) {}
+          audioCtx = null;
+        }
+        mixerDest = null;
+        mixerLimiter = null;
+        musicSourceNode = null;
+        musicMonitorGain = null;
+        musicSendGain = null;
+        micGainNode = null;
+        mixedAudioTrack = null;
+        audioMixerActive = false;
+      }
+
+      function applyAudioTrackState() {
+        const effectiveMic = micEnabled && !hostMutedMe;
+        if (localStream) {
+          localStream.getAudioTracks().forEach((t) => { t.enabled = effectiveMic; });
+        }
+        updateMixerGains();
+        hostMuteBadge.style.display = hostMutedMe ? 'inline-flex' : 'none';
+        syncMicButtonUi();
+      }
+
+      async function hasAudioInputDevice() {
+        if (!audioCapable) return false;
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') return true;
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          if (Array.isArray(devices) && devices.length > 0) {
+            return devices.some((d) => d && d.kind === 'audioinput');
+          }
+        } catch (_) {}
+        return true;
+      }
+
+      function buildNormalVideoConstraints(targetFacing) {
+        const isPortrait = window.innerHeight >= window.innerWidth;
+        return {
+          facingMode: { ideal: targetFacing },
+          width: { ideal: isPortrait ? 720 : 960 },
+          height: { ideal: isPortrait ? 960 : 720 },
+          aspectRatio: { ideal: isPortrait ? (3 / 4) : (4 / 3) },
+          frameRate: { ideal: 24, max: 30 },
+          resizeMode: 'none'
+        };
+      }
+
+      async function normalizeCameraZoom(stream) {
+        try {
+          const vTrack = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+          if (!vTrack || typeof vTrack.getCapabilities !== 'function' || typeof vTrack.applyConstraints !== 'function') return;
+          const caps = vTrack.getCapabilities();
+          if (caps && caps.zoom && typeof caps.zoom.min === 'number' && typeof caps.zoom.max === 'number') {
+            const normalZoom = Math.min(caps.zoom.max, Math.max(caps.zoom.min, 1.0));
+            await vTrack.applyConstraints({ advanced: [{ zoom: normalZoom }] });
+          }
+        } catch (_) {}
+      }
+
+      function syncMusicButtonUi() {
+        if (!btnMusic) return;
+        btnMusic.textContent = musicMode ? '🎵 Musik ON' : '🎵 Musik OFF';
+        btnMusic.classList.toggle('music-on', musicMode);
+      }
+
+      syncMusicButtonUi();
+
+      function buildAudioConstraints() {
+        if (musicMode) {
+          return {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          };
+        }
+        return {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        };
+      }
+
+      async function acquireMediaWithFallbacks(targetFacing) {
+        const allowAudio = await hasAudioInputDevice();
+        const normalVideo = buildNormalVideoConstraints(targetFacing);
+        const preferredAudio = buildAudioConstraints();
+        const audioAttempts = allowAudio ? [
+          {
+            label: musicMode ? 'normal-4x3-music-raw-audio' : 'normal-4x3-processed-audio',
+            constraints: {
+              video: normalVideo,
+              audio: preferredAudio
+            }
+          },
+          {
+            label: 'raw-audio-no-aec',
+            constraints: {
+              video: { facingMode: { ideal: targetFacing }, resizeMode: 'none' },
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+              }
+            }
+          },
+          {
+            label: 'simple-audio',
+            constraints: {
+              video: { facingMode: { ideal: targetFacing }, resizeMode: 'none' },
+              audio: true
+            }
+          }
+        ] : [];
+
+        const videoOnlyAttempts = [
+          {
+            label: 'video-only-normal-4x3',
+            constraints: {
+              video: normalVideo,
+              audio: false
+            }
+          },
+          {
+            label: 'video-only-fallback',
+            constraints: {
+              video: { facingMode: { ideal: targetFacing } },
+              audio: false
+            }
+          },
+          {
+            label: 'any-camera-only',
+            constraints: {
+              video: true,
+              audio: false
+            }
+          }
+        ];
+
+        let lastErr = null;
+        for (const attempt of audioAttempts) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia(attempt.constraints);
+            return { stream, videoOnly: false, mode: attempt.label };
+          } catch (err) {
+            lastErr = err;
+            const name = err && err.name ? String(err.name) : '';
+            if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'NotFoundError' || name === 'SecurityError') {
+              break;
+            }
+          }
+        }
+        for (const attempt of videoOnlyAttempts) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia(attempt.constraints);
+            return { stream, videoOnly: true, mode: attempt.label };
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr || new Error('Perangkat kamera/mikrofon tidak tersedia');
+      }
+
+      async function startCamera(nextFacing) {
+        const targetFacing = nextFacing || facingMode;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setStatus('error', 'Perangkat WebView tidak mendukung kamera WebRTC.');
+          return false;
+        }
+        try {
+          if (localStream) {
+            localStream.getTracks().forEach((t) => t.stop());
+            localStream = null;
+          }
+          const result = await acquireMediaWithFallbacks(targetFacing);
+          localStream = result.stream;
+          facingMode = targetFacing;
+          await normalizeCameraZoom(localStream);
+          audioCaptureUnavailable = result.videoOnly;
+          if (result.videoOnly) {
+            micEnabled = false;
+          }
+          localVideo.srcObject = localStream;
+          localVideo.play().catch(() => {});
+          localVideo.classList.toggle('rear', facingMode === 'environment');
+          camPlaceholder.classList.add('hidden');
+          localStream.getVideoTracks().forEach((t) => { t.enabled = camEnabled; });
+          rebindMicToMixer();
+          applyAudioTrackState();
+
+          if (result.videoOnly) {
+            setStatus('waiting', '⚠️ Kamera aktif tanpa suara (mikrofon sedang dipakai aplikasi lain). Kamu tetap bisa gabung Live, atau ketuk tombol Mic untuk mencoba lagi.');
+          }
+
+          if (pc) {
+            const vTrack = localStream.getVideoTracks()[0];
+            const aTrack = getOutgoingAudioTrack();
+            pc.getSenders().forEach((sender) => {
+              if (sender.track && sender.track.kind === 'video' && vTrack) sender.replaceTrack(vTrack);
+              if (sender.track && sender.track.kind === 'audio' && aTrack) sender.replaceTrack(aTrack);
+            });
+          }
+          return true;
+        } catch (err) {
+          setStatus('error', 'Gagal membuka kamera/mikrofon: ' + (err && err.message ? err.message : 'Izin ditolak'));
+          return false;
+        }
+      }
+
+      function clearGuestReconnectTimer() {
+        if (guestReconnectTimer) {
+          clearTimeout(guestReconnectTimer);
+          guestReconnectTimer = null;
+        }
+        if (iceDisconnectTimer) {
+          clearTimeout(iceDisconnectTimer);
+          iceDisconnectTimer = null;
+        }
+      }
+
+      function closePeerConnection() {
+        clearGuestReconnectTimer();
+        remoteDescReady = false;
+        pendingRemoteCandidates = [];
+        if (pc) {
+          try { pc.onicecandidate = null; pc.ontrack = null; pc.onconnectionstatechange = null; pc.oniceconnectionstatechange = null; pc.close(); } catch (_) {}
+          pc = null;
+        }
+        hideHostPip();
+        stopTimer();
+      }
+
+      async function flushPendingCandidates() {
+        if (!pc || !remoteDescReady || pendingRemoteCandidates.length === 0) return;
+        const queued = pendingRemoteCandidates.splice(0, pendingRemoteCandidates.length);
+        for (const cand of queued) {
+          try {
+            await pc.addIceCandidate(new RTCIceCandidate(cand));
+          } catch (_) {}
+        }
+      }
+
+      function withTimeout(promise, ms) {
+        return new Promise((resolve) => {
+          let done = false;
+          const t = setTimeout(() => { if (!done) { done = true; resolve(null); } }, ms);
+          Promise.resolve(promise).then((v) => { if (!done) { done = true; clearTimeout(t); resolve(v); } }).catch(() => { if (!done) { done = true; clearTimeout(t); resolve(null); } });
+        });
+      }
+
+      async function fetchIceConfig() {
+        if (iceConfigLoaded) return;
+        try {
+          const res = await fetch(serverOrigin + '/api/colab/ice-config', { cache: 'no-store' });
+          const data = await res.json();
+          if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+            iceServers = data.iceServers;
+            iceProvider = String(data.provider || 'server-ice');
+            iceConfigLoaded = true;
+          }
+        } catch (_) {}
+      }
+
+      async function applySmoothVideoBitrate(peerConn) {
+        try {
+          const senders = peerConn.getSenders();
+          for (const sender of senders) {
+            if (!sender.track || typeof sender.getParameters !== 'function') continue;
+            if (sender.track.kind === 'video') {
+              const params = sender.getParameters();
+              if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+              params.encodings[0].maxBitrate = 900000;
+              params.encodings[0].maxFramerate = 24;
+              await sender.setParameters(params);
+            } else if (sender.track.kind === 'audio') {
+              const params = sender.getParameters();
+              if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+              params.encodings[0].maxBitrate = (musicMode || audioMixerActive) ? 128000 : 48000;
+              await sender.setParameters(params);
+            }
+          }
+        } catch (_) {}
+      }
+
+      async function startWebRtcPublish(roomName, isRetry) {
+        if (!isRetry) guestRetryCount = 0;
+        closePeerConnection();
+        if (!localStream) {
+          const ok = await startCamera(facingMode);
+          if (!ok) return;
+        }
+        if (!iceConfigLoaded) {
+          await withTimeout(fetchIceConfig(), 2500);
+        }
+
+        hostPipName.textContent = roomName ? ('HOST @' + roomName) : 'HOST';
+        hostRemoteStream = null;
+
+        const localPc = new RTCPeerConnection({ iceServers });
+        pc = localPc;
+        const candStats = { host: 0, srflx: 0, relay: 0 };
+
+        function reportDiag(iceState, detail) {
+          if (socket && socket.connected) {
+            socket.emit('colab-webrtc-diag', {
+              room: roomName,
+              role: 'guest',
+              iceState: iceState,
+              candidates: candStats,
+              provider: iceProvider,
+              detail: detail || ''
+            });
+          }
+        }
+
+        const outStream = new MediaStream();
+        localStream.getVideoTracks().forEach((track) => {
+          outStream.addTrack(track);
+          localPc.addTrack(track, outStream);
+        });
+        const outAudioTrack = getOutgoingAudioTrack();
+        if (outAudioTrack) {
+          outStream.addTrack(outAudioTrack);
+          localPc.addTrack(outAudioTrack, outStream);
+        }
+        applySmoothVideoBitrate(localPc);
+
+        localPc.ontrack = (ev) => {
+          if (pc !== localPc) return;
+          const incomingStream = (ev.streams && ev.streams[0]) ? ev.streams[0] : null;
+          if (incomingStream) {
+            hostRemoteStream = incomingStream;
+            if (hostPipVideo.srcObject !== incomingStream) {
+              hostPipVideo.srcObject = incomingStream;
+            }
+          } else if (ev.track) {
+            if (!hostRemoteStream) hostRemoteStream = new MediaStream();
+            if (!hostRemoteStream.getTracks().some((x) => x.id === ev.track.id)) {
+              hostRemoteStream.addTrack(ev.track);
+            }
+            if (ev.track.kind === 'video' || hostPipVideo.srcObject !== hostRemoteStream) {
+              hostPipVideo.srcObject = null;
+              hostPipVideo.srcObject = hostRemoteStream;
+            }
+          }
+          hostPipCard.classList.add('show');
+          playHostPipVideo();
+        };
+
+        localPc.onicecandidate = (ev) => {
+          if (pc !== localPc) return;
+          if (ev.candidate && socket && socket.connected) {
+            const cStr = String(ev.candidate.candidate || '');
+            if (cStr.includes(' typ relay')) candStats.relay++;
+            else if (cStr.includes(' typ srflx')) candStats.srflx++;
+            else if (cStr.includes(' typ host')) candStats.host++;
+            const cand = typeof ev.candidate.toJSON === 'function'
+              ? ev.candidate.toJSON()
+              : {
+                  candidate: ev.candidate.candidate,
+                  sdpMid: ev.candidate.sdpMid,
+                  sdpMLineIndex: ev.candidate.sdpMLineIndex
+                };
+            socket.emit('colab-webrtc-ice', { room: roomName, candidate: cand });
+          }
+        };
+
+        localPc.oniceconnectionstatechange = () => {
+          if (pc !== localPc) return;
+          const st = localPc.iceConnectionState;
+          if (st === 'connected' || st === 'completed') {
+            clearGuestReconnectTimer();
+            guestRetryCount = 0;
+            reportDiag(st);
+            startTimer();
+            setStatus('approved', '🔴 Kamu sedang LIVE P2P 2-arah bersama Host @' + roomName + '!');
+          } else if (st === 'disconnected') {
+            reportDiag(st);
+            if (iceDisconnectTimer) clearTimeout(iceDisconnectTimer);
+            iceDisconnectTimer = setTimeout(() => {
+              iceDisconnectTimer = null;
+              if (pc !== localPc || currentStatus !== 'approved') return;
+              if ((localPc.iceConnectionState === 'disconnected' || localPc.iceConnectionState === 'failed') && guestRetryCount < 2) {
+                guestRetryCount++;
+                setStatus('waiting', '🔄 Sinyal berubah, menyambungkan ulang P2P (' + guestRetryCount + '/2)...');
+                startWebRtcPublish(roomName, true);
+              }
+            }, 6000);
+          } else if (st === 'failed') {
+            reportDiag(st, candStats.relay === 0 ? 'no-relay-turn' : '');
+            if (currentStatus === 'approved' && guestRetryCount < 2) {
+              guestRetryCount++;
+              setStatus('waiting', '🔄 Menghubungkan ulang video P2P (' + guestRetryCount + '/2)...');
+              setTimeout(() => {
+                if (pc === localPc && currentStatus === 'approved') {
+                  startWebRtcPublish(roomName, true);
+                }
+              }, 1500);
+            } else if (currentStatus === 'approved') {
+              setStatus('error', candStats.relay === 0
+                ? '❌ P2P terblokir NAT 4G (TURN 0). Minta Host pasang Metered/Cloudflare TURN gratis di Render atau coba Wi-Fi yang sama.'
+                : '❌ Koneksi P2P gagal. Coba keluar lalu gabung ulang.');
+            }
+          }
+        };
+
+        localPc.onconnectionstatechange = () => {
+          if (pc !== localPc) return;
+          if (localPc.connectionState === 'connected') {
+            clearGuestReconnectTimer();
+            guestRetryCount = 0;
+            startTimer();
+            setStatus('approved', '🔴 Kamu sedang LIVE P2P 2-arah bersama Host @' + roomName + '!');
+          }
+        };
+
+        const offer = await localPc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+        if (pc !== localPc) return;
+        await localPc.setLocalDescription(offer);
+        if (pc !== localPc) return;
+        socket.emit('colab-webrtc-offer', {
+          room: roomName,
+          sdp: { type: offer.type, sdp: offer.sdp }
+        });
+
+        guestReconnectTimer = setTimeout(() => {
+          if (pc !== localPc || currentStatus !== 'approved') return;
+          const iceSt = localPc.iceConnectionState;
+          if (iceSt !== 'connected' && iceSt !== 'completed' && guestRetryCount < 2) {
+            reportDiag('timeout-' + iceSt, candStats.relay === 0 ? 'no-relay-turn' : '');
+            guestRetryCount++;
+            setStatus('waiting', '🔄 Menghubungkan ulang video ke Host (' + guestRetryCount + '/2)...');
+            startWebRtcPublish(roomName, true);
+          }
+        }, 15000);
+      }
+
+      function loadSocketIoScript() {
+        return new Promise((resolve, reject) => {
+          if (typeof window.io === 'function') return resolve();
+          const s = document.createElement('script');
+          s.src = serverOrigin + '/socket.io/socket.io.js';
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('Gagal memuat Socket.IO dari ' + serverOrigin));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ensureSocket(roomName) {
+        await loadSocketIoScript();
+        if (socket && socket.connected) return socket;
+        if (socket) { try { socket.disconnect(); } catch (_) {} }
+        socket = window.io(serverOrigin, {
+          query: { room: roomName, role: 'colab-guest' },
+          transports: ['websocket', 'polling'],
+          reconnection: true,
+          reconnectionDelay: 1000,
+          reconnectionDelayMax: 5000
+        });
+
+        socket.on('connect', () => {
+          const cleanRoom = getEffectiveRoomName();
+          const cleanUser = usernameInput.value.trim().replace(/^@+/, '');
+          if (currentStatus === 'approved' && cleanRoom && cleanUser) {
+            socket.emit('colab-guest-rejoin', { room: cleanRoom, username: cleanUser });
+          }
+        });
+
+        socket.on('colab-guest-status', async (payload = {}) => {
+          currentStatus = payload.status || 'idle';
+          const cleanRoom = getEffectiveRoomName();
+          if (currentStatus === 'waiting') {
+            setStatus('waiting', '⏳ ' + (payload.message || 'Menunggu ACC dari Host...'));
+            btnJoin.style.display = 'none';
+            btnLeave.style.display = 'flex';
+          } else if (currentStatus === 'gift_required') {
+            setStatus('gift', '🎁 ' + (payload.message || 'Kirim gift terlebih dahulu untuk gabung.'));
+            btnJoin.style.display = 'none';
+            btnLeave.style.display = 'flex';
+          } else if (currentStatus === 'approved') {
+            setStatus('approved', '✅ ' + (payload.message || 'Di-ACC Host! Menghubungkan video P2P...'));
+            btnJoin.style.display = 'none';
+            btnLeave.style.display = 'flex';
+            await startWebRtcPublish(cleanRoom);
+          } else if (currentStatus === 'rejected' || currentStatus === 'kicked' || currentStatus === 'host_offline' || currentStatus === 'error') {
+            closePeerConnection();
+            hostMutedMe = false;
+            applyAudioTrackState();
+            setStatus('error', '❌ ' + (payload.message || 'Sesi colab berakhir.'));
+            btnJoin.style.display = 'flex';
+            btnJoin.disabled = false;
+            btnLeave.style.display = 'none';
+          }
+        });
+
+        socket.on('colab-renegotiate', async (payload = {}) => {
+          const cleanRoom = (payload.room || getEffectiveRoomName() || '').trim().replace(/^@+/, '').toLowerCase();
+          if (currentStatus === 'approved' && cleanRoom) {
+            await startWebRtcPublish(cleanRoom);
+          }
+        });
+
+        socket.on('colab-webrtc-answer', async (payload = {}) => {
+          if (pc && payload.sdp) {
+            try {
+              await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+              remoteDescReady = true;
+              await flushPendingCandidates();
+            } catch (_) {}
+          }
+        });
+
+        socket.on('colab-webrtc-ice', async (payload = {}) => {
+          if (!payload || !payload.candidate) return;
+          if (!pc || !remoteDescReady) {
+            pendingRemoteCandidates.push(payload.candidate);
+            return;
+          }
+          try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (_) {}
+        });
+
+        socket.on('colab-guest-mute-cmd', (payload = {}) => {
+          hostMutedMe = Boolean(payload.muted);
+          applyAudioTrackState();
+        });
+
+        return new Promise((resolve, reject) => {
+          if (socket.connected) return resolve(socket);
+          const t = setTimeout(() => reject(new Error('Timeout terhubung ke server')), 10000);
+          socket.once('connect', () => { clearTimeout(t); resolve(socket); });
+          socket.once('connect_error', (err) => { clearTimeout(t); reject(err); });
+        });
+      }
+
+      async function requestJoin() {
+        const cleanRoom = getEffectiveRoomName();
+        const cleanUser = usernameInput.value.trim().replace(/^@+/, '');
+        if (!cleanRoom) { setStatus('error', 'Masukkan Room Host TikTok dulu ya.'); return; }
+        if (!cleanUser) { setStatus('error', 'Masukkan Username TikTok kamu dulu ya.'); return; }
+        safeStorageSet('colab_last_room', parseRoomAndSlot(roomInput.value).base);
+        safeStorageSet('colab_last_slot', String(selectedSlot));
+        safeStorageSet('colab_last_user', cleanUser);
+
+        btnJoin.disabled = true;
+        setStatus('waiting', 'Menyiapkan kamera & menghubungkan ke Slot ' + selectedSlot + ' (@' + cleanRoom + ')...');
+
+        if (!localStream) {
+          const camOk = await startCamera(facingMode);
+          if (!camOk) { btnJoin.disabled = false; return; }
+        }
+
+        try {
+          fetchIceConfig();
+          await ensureSocket(cleanRoom);
+          socket.emit('colab-guest-request', { room: cleanRoom, username: cleanUser, source: source });
+        } catch (err) {
+          btnJoin.disabled = false;
+          setStatus('error', 'Gagal terhubung ke server: ' + (err && err.message ? err.message : 'Cek koneksi internet'));
+        }
+      }
+
+      function leaveColab() {
+        const cleanRoom = getEffectiveRoomName();
+        if (socket && socket.connected && cleanRoom) {
+          socket.emit('colab-guest-leave', { room: cleanRoom });
+        }
+        closePeerConnection();
+        currentStatus = 'idle';
+        hostMutedMe = false;
+        applyAudioTrackState();
+        setStatus('', 'Kamu telah keluar dari sesi colab.');
+        btnJoin.style.display = 'flex';
+        btnJoin.disabled = false;
+        btnLeave.style.display = 'none';
+      }
+
+      btnStartCam.addEventListener('click', () => startCamera(facingMode));
+      btnFlip.addEventListener('click', () => startCamera(facingMode === 'user' ? 'environment' : 'user'));
+      btnMic.addEventListener('click', async () => {
+        const hasAudio = Boolean(localStream && localStream.getAudioTracks().length > 0);
+        if (!hasAudio || audioCaptureUnavailable) {
+          micEnabled = true;
+          const ok = await startCamera(facingMode);
+          if (ok && localStream && localStream.getAudioTracks().length > 0) {
+            setStatus('approved', '🎙️ Mikrofon berhasil diaktifkan!');
+          }
+          return;
+        }
+        micEnabled = !micEnabled;
+        applyAudioTrackState();
+      });
+      if (btnMusic) {
+        btnMusic.addEventListener('click', async () => {
+          musicMode = !musicMode;
+          safeStorageSet('colab_music_mode', musicMode ? '1' : '0');
+          syncMusicButtonUi();
+          const ok = await startCamera(facingMode);
+          if (ok && pc) {
+            await applySmoothVideoBitrate(pc);
+          }
+          if (ok) {
+            if (musicMode) {
+              setStatus('approved', '🎵 Mode Musik/Karaoke AKTIF! Suara musik dari speaker HP + nyanyian mik akan masuk jernih ke Live Host. (Tips: mute suara Host 🔇 saat bernyanyi agar tidak bergema.)');
+            } else {
+              setStatus('', '🎙️ Mode Ngobrol Normal aktif (peredam gema ON).');
+            }
+          }
+        });
+      }
+      btnCam.addEventListener('click', () => {
+        camEnabled = !camEnabled;
+        btnCam.textContent = camEnabled ? '📹 Cam ON' : '🚫 Cam OFF';
+        btnCam.classList.toggle('off', !camEnabled);
+        if (localStream) localStream.getVideoTracks().forEach((t) => { t.enabled = camEnabled; });
+      });
+      btnJoin.addEventListener('click', requestJoin);
+      btnLeave.addEventListener('click', leaveColab);
+      btnPipSwap.addEventListener('click', (e) => {
+        e.stopPropagation();
+        hostPipLeft = !hostPipLeft;
+        safeStorageSet('colab_host_pip_pos', hostPipLeft ? 'left' : 'right');
+        applyHostPipPosition();
+      });
+      btnPipAudio.addEventListener('click', (e) => {
+        e.stopPropagation();
+        hostAudioMuted = !hostAudioMuted;
+        syncHostAudioBtn();
+        if (!hostAudioMuted && hostPipVideo) {
+          hostPipVideo.play().catch(() => {});
+        }
+      });
+      hostPipCard.addEventListener('click', () => {
+        if (hostAudioMuted) {
+          hostAudioMuted = false;
+          syncHostAudioBtn();
+          if (hostPipVideo) hostPipVideo.play().catch(() => {});
+        }
+      });
+
+      let wakeLockSentinel = null;
+      async function requestScreenWakeLock() {
+        try {
+          if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+            if (!wakeLockSentinel || wakeLockSentinel.released) {
+              wakeLockSentinel = await navigator.wakeLock.request('screen');
+            }
+          }
+        } catch (_) {}
+      }
+      function releaseScreenWakeLock() {
+        try {
+          if (wakeLockSentinel && !wakeLockSentinel.released) {
+            wakeLockSentinel.release().catch(() => {});
+          }
+        } catch (_) {}
+        wakeLockSentinel = null;
+      }
+
+      if (btnFloatPip && document.pictureInPictureEnabled && typeof localVideo.requestPictureInPicture === 'function') {
+        btnFloatPip.style.display = 'inline-flex';
+        btnFloatPip.addEventListener('click', async () => {
+          try {
+            if (document.pictureInPictureElement) {
+              await document.exitPictureInPicture();
+            } else {
+              if (!localStream) {
+                const ok = await startCamera(facingMode);
+                if (!ok) return;
+              }
+              await localVideo.play().catch(() => {});
+              await localVideo.requestPictureInPicture();
+            }
+          } catch (err) {
+            setStatus('waiting', 'ℹ️ Browser ini belum mengizinkan PiP otomatis. Gunakan Layar Terpisah (Split Screen) atau Mode Tamu di APK agar kamera tetap menyala.');
+          }
+        });
+        localVideo.addEventListener('enterpictureinpicture', () => {
+          btnFloatPip.textContent = '🪟 PiP ON';
+        });
+        localVideo.addEventListener('leavepictureinpicture', () => {
+          btnFloatPip.textContent = '🪟 PiP';
+        });
+      }
+
+      async function resumeAfterVisibilityReturn() {
+        requestScreenWakeLock();
+        if (localVideo && localStream) {
+          localVideo.play().catch(() => {});
+        }
+        if (hostPipVideo && hostRemoteStream) {
+          playHostPipVideo();
+        }
+        const videoTracks = localStream ? localStream.getVideoTracks() : [];
+        const hasLiveTrack = videoTracks.some((t) => t.readyState === 'live');
+        if (localStream && !hasLiveTrack) {
+          await startCamera(facingMode);
+        }
+        const cleanRoom = getEffectiveRoomName();
+        if (currentStatus === 'approved' && cleanRoom) {
+          if (socket && !socket.connected) {
+            try { socket.connect(); } catch (_) {}
+          }
+          if (!pc || pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'closed') {
+            startWebRtcPublish(cleanRoom, true);
+          }
+        }
+      }
+
+      if (btnPickMp3 && karaokeFileInput) {
+        btnPickMp3.addEventListener('click', () => {
+          karaokeFileInput.value = '';
+          karaokeFileInput.click();
+        });
+        karaokeFileInput.addEventListener('change', async (e) => {
+          const file = e.target && e.target.files && e.target.files[0];
+          if (!file) return;
+          stopKaraokePlayback(true);
+          karaokeAudioBuffer = null;
+          karaokeUseBuffer = false;
+          karaokeHasFile = false;
+          const cleanTitle = String(file.name || 'Lagu Karaoke').replace(/\.[^.]+$/, '');
+          if (karaokeFileName) karaokeFileName.textContent = '⏳ Memuat ' + cleanTitle + '...';
+          if (karaokeSeek) karaokeSeek.value = '0';
+          if (karaokeTime) karaokeTime.textContent = '00:00 / 00:00';
+          syncKaraokeUi();
+
+          const ready = await ensureAudioMixerReady();
+          let decodedOk = false;
+          if (ready && audioCtx && file.size <= 32 * 1024 * 1024 && typeof file.arrayBuffer === 'function') {
+            try {
+              const rawBuf = await file.arrayBuffer();
+              const decoded = await audioCtx.decodeAudioData(rawBuf.slice(0));
+              if (decoded && decoded.duration > 0) {
+                karaokeAudioBuffer = decoded;
+                karaokeUseBuffer = true;
+                karaokeHasFile = true;
+                karaokeBufferOffset = 0;
+                decodedOk = true;
+                if (karaokeFileName) karaokeFileName.textContent = cleanTitle;
+                startBufferPlayback(0);
+                setStatus('approved', '🎵 Memutar "' + cleanTitle + '" (Anti-Pause PiP) — Musik + Vokal Mik langsung tercampur digital ke Live Host!');
+              }
+            } catch (_) {}
+          }
+
+          if (!decodedOk) {
+            if (karaokeObjectUrl) {
+              try { URL.revokeObjectURL(karaokeObjectUrl); } catch (_) {}
+            }
+            attachHtmlAudioToMixer();
+            karaokeObjectUrl = URL.createObjectURL(file);
+            karaokeAudio.src = karaokeObjectUrl;
+            karaokeAudio.loop = karaokeLoop;
+            karaokeAudio.load();
+            karaokeUseBuffer = false;
+            karaokeHasFile = true;
+            karaokeUserWantsPlay = true;
+            if (karaokeFileName) karaokeFileName.textContent = cleanTitle;
+            syncKaraokeUi();
+            startKaraokeTicker();
+            karaokeAudio.play().then(() => {
+              syncKaraokeUi();
+              setStatus('approved', '🎵 Memutar "' + cleanTitle + '" — Musik + Vokal Mik langsung tercampur digital ke Live Host (Headphone OK)!');
+            }).catch(() => {
+              karaokeUserWantsPlay = false;
+              syncKaraokeUi();
+              setStatus('approved', '🎵 "' + cleanTitle + '" siap! Tekan ▶ Putar untuk mulai karaoke bersama Host.');
+            });
+          }
+        });
+      }
+      if (btnKaraokePlay) {
+        btnKaraokePlay.addEventListener('click', async () => {
+          if (!karaokeHasFile) return;
+          if (!isKaraokePlaying()) {
+            await ensureAudioMixerReady();
+            karaokeUserWantsPlay = true;
+            if (karaokeUseBuffer && karaokeAudioBuffer) {
+              startBufferPlayback(karaokeBufferOffset);
+            } else {
+              attachHtmlAudioToMixer();
+              startKaraokeTicker();
+              karaokeAudio.play().then(() => syncKaraokeUi()).catch(() => {
+                karaokeUserWantsPlay = false;
+                syncKaraokeUi();
+              });
+            }
+          } else {
+            pauseKaraokePlayback();
+          }
+        });
+      }
+      if (btnKaraokeStop) {
+        btnKaraokeStop.addEventListener('click', () => {
+          stopKaraokePlayback(true);
+        });
+      }
+      if (btnKaraokeLoop) {
+        btnKaraokeLoop.addEventListener('click', () => {
+          karaokeLoop = !karaokeLoop;
+          karaokeAudio.loop = karaokeLoop;
+          if (karaokeBufferSource) karaokeBufferSource.loop = karaokeLoop;
+          syncKaraokeUi();
+        });
+      }
+      if (karaokeSeek) {
+        karaokeSeek.addEventListener('input', () => {
+          karaokeIsSeeking = true;
+          const dur = getKaraokeDuration();
+          const nextSec = (parseFloat(karaokeSeek.value) / 100) * dur;
+          if (karaokeTime) karaokeTime.textContent = formatAudioTime(nextSec) + ' / ' + formatAudioTime(dur);
+        });
+        karaokeSeek.addEventListener('change', () => {
+          const dur = getKaraokeDuration();
+          if (isFinite(dur) && dur > 0) {
+            const nextSec = (parseFloat(karaokeSeek.value) / 100) * dur;
+            if (karaokeUseBuffer && karaokeAudioBuffer) {
+              if (karaokeBufferPlaying) {
+                startBufferPlayback(nextSec);
+              } else {
+                karaokeBufferOffset = nextSec;
+              }
+            } else {
+              karaokeAudio.currentTime = nextSec;
+            }
+          }
+          karaokeIsSeeking = false;
+          updateKaraokeTimeUi();
+        });
+      }
+      if (musicVolSlider) {
+        musicVolSlider.addEventListener('input', () => {
+          const pct = Math.max(0, Math.min(100, parseInt(musicVolSlider.value, 10) || 0));
+          karaokeMusicVol = pct / 100;
+          if (musicVolLabel) musicVolLabel.textContent = pct + '%';
+          updateMixerGains();
+        });
+      }
+      if (micVolSlider) {
+        micVolSlider.addEventListener('input', () => {
+          const pct = Math.max(0, Math.min(180, parseInt(micVolSlider.value, 10) || 0));
+          karaokeMicVol = pct / 100;
+          if (micVolLabel) micVolLabel.textContent = pct + '%';
+          updateMixerGains();
+        });
+      }
+      karaokeAudio.addEventListener('loadedmetadata', () => {
+        if (!karaokeUseBuffer) updateKaraokeTimeUi();
+      });
+      karaokeAudio.addEventListener('timeupdate', () => {
+        if (!karaokeUseBuffer) updateKaraokeTimeUi();
+      });
+      karaokeAudio.addEventListener('play', syncKaraokeUi);
+      karaokeAudio.addEventListener('pause', () => {
+        syncKaraokeUi();
+        if (!karaokeUseBuffer && karaokeUserWantsPlay && !karaokeAudio.ended) {
+          setTimeout(ensureKaraokeKeepPlaying, 200);
+        }
+      });
+      karaokeAudio.addEventListener('ended', () => {
+        if (!karaokeUseBuffer && !karaokeLoop) {
+          karaokeUserWantsPlay = false;
+        }
+        syncKaraokeUi();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        ensureKaraokeKeepPlaying();
+        if (document.visibilityState === 'visible') {
+          resumeAfterVisibilityReturn();
+        }
+      });
+      window.addEventListener('pageshow', () => {
+        if (document.visibilityState === 'visible') {
+          resumeAfterVisibilityReturn();
+        }
+      });
+
+      window.colabGuestApi = {
+        leave: leaveColab,
+        ensureKaraokeKeepPlaying: ensureKaraokeKeepPlaying,
+        stopMedia: () => {
+          releaseScreenWakeLock();
+          leaveColab();
+          disposeKaraokeResources();
+          if (localStream) {
+            localStream.getTracks().forEach((t) => t.stop());
+            localStream = null;
+          }
+        }
+      };
+
+      startCamera('user').then((ok) => {
+        if (ok) {
+          requestScreenWakeLock();
+        }
+        if (ok && autoConnect && roomInput.value.trim() && usernameInput.value.trim()) {
+          requestJoin();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

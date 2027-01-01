@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <script src="js/web_access_guard.js?v=1798780458972"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Simulasi Haji - TikTok Live</title>
+  <script src="js/responsive_916_stage.js"></script>
+  <script src="js/gifler.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js" defer></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d111a;
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #141923;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: manipulation;
+    }
+
+    /* ==================== TOP HUD (GPU-LIGHT: NO BLUR) ==================== */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      background: rgba(15, 23, 42, 0.82);
+      border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    #stage.hud-hidden .top-bar {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      flex-shrink: 0;
+    }
+
+    .conn-dot.online {
+      background: #22c55e;
+    }
+
+    .game-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #fef3c7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .count-pill {
+      font-size: 9px;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(180, 83, 9, 0.38);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 999px;
+      padding: 2px 7px;
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.gold {
+      background: #b45309;
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fffbeb;
+    }
+
+    #btnRestoreHud {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 19;
+      display: none;
+      opacity: 0.72;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      background: rgba(15, 23, 42, 0.78);
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #stage.hud-hidden #btnRestoreHud {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ==================== QUICK CAMERA ZOOM PILL ==================== */
+    .zoom-pill {
+      position: absolute;
+      right: 10px;
+      bottom: 12px;
+      z-index: 19;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 5px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #stage.hud-hidden .zoom-pill {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+    }
+
+    .zoom-btn {
+      appearance: none;
+      border: none;
+      background: rgba(30, 41, 59, 0.92);
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 800;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-btn:active {
+      transform: scale(0.92);
+    }
+
+    .zoom-readout {
+      font-size: 10px;
+      font-weight: 800;
+      color: #fde68a;
+      min-width: 36px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    /* ==================== SETTINGS DRAWER ==================== */
+    #drawerBackdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: rgba(2, 6, 23, 0.62);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    #drawerBackdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .settings-drawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(300px, 86%);
+      z-index: 45;
+      background: #0f172a;
+      border-left: 1px solid rgba(251, 191, 36, 0.35);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(102%);
+      transition: transform 0.22s ease;
+    }
+
+    .settings-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background: #1e293b;
+    }
+
+    .drawer-head h2 {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sec-card {
+      background: #172033;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sec-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #fbbf24;
+    }
+
+    .row-input {
+      display: flex;
+      gap: 6px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 7px;
+      padding: 7px 9px;
+      color: #f8fafc;
+      font-size: 11px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: #fbbf24;
+    }
+
+    .hint-note {
+      font-size: 9.5px;
+      color: #94a3b8;
+      line-height: 1.35;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: #0284c7;
+    }
+
+    .action-btn.gold {
+      background: #d97706;
+    }
+
+    .action-btn.green {
+      background: #059669;
+    }
+
+    .action-btn.danger {
+      background: #dc2626;
+    }
+
+    .action-btn.full {
+      width: 100%;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+
+    .switch-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: #cbd5e1;
+    }
+
+    .slider-val {
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    .slider-group input[type="range"] {
+      width: 100%;
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+
+    .drawer-foot {
+      padding: 10px 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      background: #1e293b;
+    }
+
+    #toast {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ==================== GIFT TRIGGER PICKER GRID ==================== */
+    .gift-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      max-height: 152px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .gift-chip {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #0b1120;
+      border-radius: 8px;
+      padding: 4px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      color: #e2e8f0;
+    }
+
+    .gift-chip.active {
+      border-color: #fbbf24;
+      background: rgba(217, 119, 6, 0.25);
+      color: #fef3c7;
+    }
+
+    .gift-chip img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+
+    .gift-chip span {
+      font-size: 8.5px;
+      font-weight: 700;
+      line-height: 1.1;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .sub-box {
+      background: rgba(11, 17, 32, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .selected-gift-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(251, 191, 36, 0.10);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .selected-gift-bar img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .doa-rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .doa-rule-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .doa-rule-head .switch-row {
+      flex: 1;
+    }
+
+    .doa-delete-btn {
+      appearance: none;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(127, 29, 29, 0.65);
+      color: #fecaca;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .doa-add-btn {
+      border: 1px dashed rgba(52, 211, 153, 0.65);
+      background: rgba(6, 78, 59, 0.42);
+      color: #a7f3d0;
+    }
+
+    .status-pill {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      vertical-align: middle;
+    }
+
+    .status-pill.on {
+      background: rgba(16, 185, 129, 0.25);
+      border: 1px solid rgba(52, 211, 153, 0.7);
+      color: #6ee7b7;
+    }
+
+    .status-pill.off {
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      color: #fca5a5;
+    }
+
+    /* Dream Cloud Thought-Bubble Preview Overlay (floats directly above animation/character) */
+    #giftSpotlightOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 24;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.30s ease;
+      overflow: hidden;
+    }
+
+    #giftSpotlightOverlay.show {
+      opacity: 1;
+    }
+
+    @keyframes dreamCloudFloat {
+      0%, 100% { transform: translate(-50%, 0px) scale(1); }
+      50% { transform: translate(-50%, -4px) scale(1.012); }
+    }
+
+    @keyframes dreamDotFloat {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, calc(-50% - 3px)) scale(1.06); }
+    }
+
+    .spotlight-card {
+      position: absolute;
+      left: 50%;
+      top: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, 10px) scale(0.84);
+      transition: transform 0.36s cubic-bezier(0.2, 0.85, 0.25, 1);
+    }
+
+    #giftSpotlightOverlay.show .spotlight-card {
+      animation: dreamCloudFloat 3.2s ease-in-out infinite;
+    }
+
+    .spotlight-banner {
+      position: relative;
+      z-index: 4;
+      margin-bottom: -11px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 236px;
+      padding: 3.5px 9px 3.5px 5px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.96), rgba(180, 83, 9, 0.95), rgba(146, 64, 14, 0.96));
+      border: 1.5px solid #fde047;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.46), 0 0 10px rgba(251, 191, 36, 0.34);
+    }
+
+    .spotlight-avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid #fef08a;
+      background: #0f172a;
+      color: #fef9c3;
+      font-size: 9px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .spotlight-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .spotlight-title {
+      font-size: 10px;
+      font-weight: 900;
+      color: #fef9c3;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 186px;
+    }
+
+    /* Fluffy Dream Cloud container */
+    .spotlight-frame {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 9px 18px rgba(15, 23, 42, 0.42)) drop-shadow(0 0 12px rgba(254, 243, 199, 0.52));
+    }
+
+    .dream-cloud-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Soft blurred/feathered GIF inside the dream cloud */
+    .dream-gif-shell {
+      position: relative;
+      z-index: 2;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 50%, rgba(0, 0, 0, 0.84) 66%, rgba(0, 0, 0, 0.28) 84%, transparent 100%);
+      mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 50%, rgba(0, 0, 0, 0.84) 66%, rgba(0, 0, 0, 0.28) 84%, transparent 100%);
+    }
+
+    .dream-gif-shell::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      pointer-events: none;
+      background: radial-gradient(ellipse 66% 66% at 50% 50%, transparent 54%, rgba(255, 253, 246, 0.52) 78%, rgba(255, 253, 246, 0.96) 100%);
+      filter: blur(3.5px);
+    }
+
+    /* Portrait 9:16 Dream Cloud for pria/wanita_masuk_kabah.gif (~25% smaller) */
+    .spotlight-frame.mode-kabah {
+      width: 177px;
+      height: 219px;
+    }
+
+    .spotlight-frame.mode-kabah .dream-gif-shell {
+      width: 123px;
+      height: 176px;
+      border-radius: 44% / 36%;
+      background: radial-gradient(ellipse at 50% 50%, rgba(254, 243, 199, 0.32), rgba(255, 253, 246, 0.95) 90%);
+    }
+
+    .spotlight-frame.mode-kabah img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Landscape 16:9 Dream Cloud for pria/wanita_cium_aswat.gif (~25% smaller) */
+    .spotlight-frame.mode-hajar {
+      width: 238px;
+      height: 160px;
+    }
+
+    .spotlight-frame.mode-hajar .dream-gif-shell {
+      width: 189px;
+      height: 110px;
+      border-radius: 46% / 44%;
+      background: radial-gradient(ellipse at 52% 58%, rgba(254, 240, 138, 0.38), rgba(30, 41, 59, 0.78) 62%, rgba(255, 253, 246, 0.92) 96%);
+    }
+
+    .spotlight-frame.mode-hajar img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .spotlight-sub {
+      position: relative;
+      z-index: 4;
+      margin-top: -10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      box-shadow: 0 3px 9px rgba(0, 0, 0, 0.38);
+    }
+
+    /* 3 trailing dream bubbles cascading from cloud down to base mini animation */
+    .dream-trail-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 30%, #ffffff 0%, #fffdf5 60%, #fde68a 100%);
+      border: 1.2px solid rgba(245, 158, 11, 0.72);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.32), 0 0 6px rgba(254, 243, 199, 0.62);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    #giftSpotlightOverlay.show .dream-trail-dot {
+      animation: dreamDotFloat 2.4s ease-in-out infinite;
+    }
+
+    #dreamBubble1 { width: 16px; height: 16px; animation-delay: 0s; }
+    #dreamBubble2 { width: 10.5px; height: 10.5px; animation-delay: 0.25s; }
+    #dreamBubble3 { width: 6.5px; height: 6.5px; animation-delay: 0.5s; }
+  </style>
+</head>
+<body>
+  <div id="stage" class="game-frame">
+    <canvas id="gameCanvas"></canvas>
+
+    <header class="top-bar">
+      <div class="title-group">
+        <span id="connDot" class="conn-dot"></span>
+        <span class="game-title">🕋 SIMULASI HAJI</span>
+        <span id="pilgrimCountPill" class="count-pill">0 Jamaah</span>
+      </div>
+      <div class="top-actions">
+        <button id="btnQuickJoinTest" type="button" class="hud-btn gold" title="Simulasi Penonton Join">+Join</button>
+        <button id="btnToggleHud" type="button" class="hud-btn" title="Sembunyikan HUD">👁️</button>
+        <button id="btnOpenSettings" type="button" class="hud-btn" title="Pengaturan">⚙️</button>
+      </div>
+    </header>
+
+    <button id="btnRestoreHud" type="button" title="Tampilkan HUD">⚙️ Panel</button>
+
+    <div class="zoom-pill" aria-label="Kontrol Zoom Kamera">
+      <button id="btnHudZoomOut" type="button" class="zoom-btn" title="Zoom Out">−</button>
+      <span id="lblHudZoom" class="zoom-readout" title="Tap untuk Reset 100%">100%</span>
+      <button id="btnHudZoomIn" type="button" class="zoom-btn" title="Zoom In">+</button>
+    </div>
+
+    <div id="giftSpotlightOverlay" aria-live="polite">
+      <div id="spotlightCard" class="spotlight-card">
+        <div class="spotlight-banner">
+          <div id="spotlightAvatar" class="spotlight-avatar">J</div>
+          <div id="spotlightTitle" class="spotlight-title">Jamaah Memasuki Kabah</div>
+        </div>
+        <div id="spotlightFrame" class="spotlight-frame mode-kabah">
+          <svg id="dreamCloudPortraitSvg" class="dream-cloud-svg" viewBox="0 0 240 296" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="dreamCloudGradP" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="70%" stop-color="#fffdf5" />
+                <stop offset="100%" stop-color="#fef3c7" />
+              </linearGradient>
+            </defs>
+            <path d="M56 44 C56 22, 86 12, 108 20 C120 8, 148 10, 158 26 C182 18, 208 34, 206 58 C226 68, 232 98, 222 122 C236 142, 234 176, 220 194 C232 216, 222 248, 198 258 C194 278, 166 290, 142 280 C128 292, 98 292, 84 278 C58 286, 34 270, 34 246 C14 236, 10 206, 22 186 C8 166, 10 132, 24 114 C12 92, 22 60, 44 52 C44 46, 50 44, 56 44 Z"
+                  fill="url(#dreamCloudGradP)" stroke="#f59e0b" stroke-opacity="0.72" stroke-width="2.6" stroke-linejoin="round" />
+          </svg>
+          <svg id="dreamCloudLandscapeSvg" class="dream-cloud-svg" viewBox="0 0 320 216" preserveAspectRatio="none" style="display:none;" aria-hidden="true">
+            <defs>
+              <linearGradient id="dreamCloudGradL" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="70%" stop-color="#fffdf5" />
+                <stop offset="100%" stop-color="#fef3c7" />
+              </linearGradient>
+            </defs>
+            <path d="M62 42 C66 18, 102 10, 128 22 C146 6, 184 8, 200 24 C228 12, 264 26, 268 50 C296 54, 314 80, 306 108 C318 134, 302 168, 274 174 C268 198, 234 208, 206 196 C188 210, 146 210, 126 196 C96 208, 60 196, 54 172 C26 168, 10 140, 18 112 C6 86, 22 54, 50 48 C52 44, 57 42, 62 42 Z"
+                  fill="url(#dreamCloudGradL)" stroke="#f59e0b" stroke-opacity="0.72" stroke-width="2.6" stroke-linejoin="round" />
+          </svg>
+          <div class="dream-gif-shell">
+            <img id="spotlightGif" alt="Preview Animasi Gift" />
+          </div>
+        </div>
+        <div id="spotlightSub" class="spotlight-sub">★ JAMAAH MABRUR</div>
+      </div>
+      <div id="dreamBubble1" class="dream-trail-dot"></div>
+      <div id="dreamBubble2" class="dream-trail-dot"></div>
+      <div id="dreamBubble3" class="dream-trail-dot"></div>
+    </div>
+
+    <div id="drawerBackdrop"></div>
+
+    <aside id="settingsDrawer" class="settings-drawer" aria-label="Pengaturan Simulasi Haji">
+      <div class="drawer-head">
+        <h2>🕋 Pengaturan Simulasi Haji</h2>
+        <button id="btnCloseSettings" type="button" class="hud-btn">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="sec-card">
+          <div class="sec-title">Koneksi Live TikTok</div>
+          <div class="row-input">
+            <input id="inpRoom" type="text" class="text-input" placeholder="Username @tiktok" />
+            <button id="btnConnectRoom" type="button" class="action-btn">Hubung</button>
+          </div>
+          <label class="switch-row">
+            <span>Aktifkan Penonton Join</span>
+            <input id="chkJoin" type="checkbox" checked />
+          </label>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Durasi Bubble Join (Assalamu'alaikum)</span>
+              <span id="valJoinBubbleSec" class="slider-val">20 dtk</span>
+            </div>
+            <input id="rngJoinBubbleSec" type="range" min="1" max="60" step="1" value="20" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Ukuran Bubble Join</span>
+              <span id="valJoinBubbleScale" class="slider-val">45%</span>
+            </div>
+            <input id="rngJoinBubbleScale" type="range" min="25" max="150" step="5" value="45" />
+          </div>
+          <label class="switch-row">
+            <span>Aktifkan Komentar Live</span>
+            <input id="chkChat" type="checkbox" checked />
+          </label>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Durasi Bubble Komentar</span>
+              <span id="valCommentBubbleSec" class="slider-val">20 dtk</span>
+            </div>
+            <input id="rngCommentBubbleSec" type="range" min="1" max="60" step="1" value="20" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Ukuran Bubble Komentar</span>
+              <span id="valCommentBubbleScale" class="slider-val">45%</span>
+            </div>
+            <input id="rngCommentBubbleScale" type="range" min="25" max="150" step="5" value="45" />
+          </div>
+          <label class="switch-row">
+            <span>Aktifkan Tap-Tap Like (Ikon Love)</span>
+            <input id="chkLike" type="checkbox" checked />
+          </label>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Karakter Pria / Wanita</span>
+            </div>
+            <select id="selGenderMode" class="text-input">
+              <option value="auto">Otomatis Nama + Ganti via Komen</option>
+              <option value="comment_only">Wajib Komen Pria / Wanita Dulu</option>
+            </select>
+            <div class="hint-note">Penonton bisa ketik: <b>pria / cowok / ikhwan</b> atau <b>wanita / cewek / akhwat</b> untuk memilih atau mengganti karakter.</div>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">Efisiensi GPU & Arena Thawaf</div>
+          <label class="switch-row">
+            <span>Mode Hemat GPU (30 FPS)</span>
+            <input id="chkGpuEco" type="checkbox" checked />
+          </label>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Jamaah Dasar (Maks 100)</span>
+              <span id="valBotCount" class="slider-val">12</span>
+            </div>
+            <input id="rngBotCount" type="range" min="1" max="100" step="1" value="12" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Batas Jamaah Penonton (Maks 1000)</span>
+              <span id="valMaxViewers" class="slider-val">30</span>
+            </div>
+            <input id="rngMaxViewers" type="range" min="10" max="1000" step="10" value="30" />
+            <div class="hint-note">Auto-Optimasi GPU aktif saat ramai (&gt;80 penonton) agar tetap lancar; disarankan 100–300 di HP standar.</div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Zoom Kamera</span>
+              <span id="valCameraZoom" class="slider-val">100%</span>
+            </div>
+            <input id="rngCameraZoom" type="range" min="65" max="220" step="5" value="100" />
+            <div class="row-input">
+              <button id="btnSetZoomOut" type="button" class="action-btn" style="flex:1;">🔍− Zoom Out</button>
+              <button id="btnSetZoomReset" type="button" class="action-btn gold" style="flex:1;">100%</button>
+              <button id="btnSetZoomIn" type="button" class="action-btn" style="flex:1;">🔍+ Zoom In</button>
+            </div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Kecepatan Thawaf</span>
+              <span id="valWalkSpeed" class="slider-val">1.0x</span>
+            </div>
+            <input id="rngWalkSpeed" type="range" min="4" max="20" step="1" value="10" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span>Ukuran Karakter</span>
+              <span id="valCharScale" class="slider-val">100%</span>
+            </div>
+            <input id="rngCharScale" type="range" min="70" max="140" step="5" value="100" />
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">★ Jalur Tawaf Mabrur &amp; Like</div>
+          <label class="switch-row">
+            <span>Aktifkan Jalur Lingkaran Mabrur &amp; Like</span>
+            <input id="chkTieredLanes" type="checkbox" checked />
+          </label>
+          <label class="switch-row">
+            <span>Tampilkan Garis &amp; Label Jalur</span>
+            <input id="chkShowLaneRings" type="checkbox" />
+          </label>
+          <div id="wrapTieredLaneConfig" class="sub-box">
+            <div class="hint-note" style="color:#fef3c7;">
+              <b>Jalur 1 (Terdekat Ka'bah):</b> Khusus jamaah <b>Mabrur</b> + Bingkai Foto &amp; Label <b>MABRUR</b>.
+            </div>
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Jalur 2 — Minimal Like Tinggi</span>
+                <span id="lblTierHighRange" class="slider-val">1000+ Like</span>
+              </div>
+              <input id="inpTierHighLikes" type="number" min="2" max="1000000" step="50" value="1000" class="text-input" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Jalur 3 — Minimal Like Menengah</span>
+                <span id="lblTierMidRange" class="slider-val">500 – 999 Like</span>
+              </div>
+              <input id="inpTierMidLikes" type="number" min="1" max="999999" step="50" value="500" class="text-input" />
+            </div>
+            <div class="hint-note">
+              <b>Jalur 4 (Paling Luar):</b> <span id="lblTierOuterRange">1 – 499 Like</span> &amp; penonton baru join. <i>Jamaah Dasar otomatis disebar merata ke semua jalur.</i>
+            </div>
+            <button id="btnSimVip" type="button" class="action-btn gold full">★ Uji Jamaah Mabrur</button>
+            <div class="row-input">
+              <button id="btnSimLikeHigh" type="button" class="action-btn" style="flex:1;">❤️ Uji Jalur 2</button>
+              <button id="btnSimLikeMid" type="button" class="action-btn" style="flex:1;">❤️ Uji Jalur 3</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">🎁 Trigger Gift Interaktif</div>
+
+          <div class="sub-box">
+            <label class="switch-row">
+              <span><b>✨ Preview Tengah Layar (Anti Tertutup)</b></span>
+              <input id="chkGiftSpotlight" type="checkbox" checked />
+            </label>
+            <select id="selSpotlightMode" class="text-input">
+              <option value="crowd">Otomatis Saat Jamaah Ramai</option>
+              <option value="always">Selalu Tampilkan Setiap Gift</option>
+            </select>
+            <div id="wrapSpotlightCrowd" class="slider-group">
+              <div class="slider-head">
+                <span>Muncul Mulai Total Jamaah</span>
+                <span id="valSpotlightMinCrowd" class="slider-val">20 Jamaah</span>
+              </div>
+              <input id="rngSpotlightMinCrowd" type="range" min="5" max="200" step="5" value="20" />
+            </div>
+            <div class="hint-note">Menampilkan animasi khusus <b>Masuk Ka'bah</b> &amp; <b>Cium Hajar Aswad</b> di tengah layar agar tetap jelas terlihat meski jamaah sangat ramai.</div>
+          </div>
+
+          <div class="sub-box">
+            <label class="switch-row">
+              <span><b>1. Trigger Pegang Kertas Doa</b><span id="badgeDoaMasterStatus" class="status-pill off">OFF</span></span>
+              <input id="chkDoaMasterEnabled" type="checkbox" />
+            </label>
+            <div id="hintDoaMasterOff" class="hint-note" style="color:#fca5a5;">
+              Fitur trigger Pegang Kertas Doa sedang <b>OFF</b> agar lebih aman saat live. Geser ke <b>ON</b> kapan saja untuk mengaktifkan.
+            </div>
+          </div>
+
+          <div id="wrapDoaRulesSection" style="display:none;flex-direction:column;gap:8px;">
+            <div id="doaRulesContainer" class="doa-rules-list"></div>
+            <button id="btnAddDoaRule" type="button" class="action-btn full doa-add-btn">➕ Tambah Pegang Kertas Doa Lagi</button>
+          </div>
+
+          <div class="sub-box">
+            <label class="switch-row">
+              <span><b>2. Cium Hajar Aswad</b></span>
+              <input id="chkHajarGift" type="checkbox" checked />
+            </label>
+            <select id="selHajarGiftMode" class="text-input">
+              <option value="specific">Gift Tertentu (Pilih)</option>
+              <option value="all">Semua Gift TikTok</option>
+            </select>
+            <div id="wrapHajarGiftSpecific" style="display:flex;flex-direction:column;gap:6px;">
+              <div class="selected-gift-bar">
+                <img id="imgHajarSelectedGift" src="./img/tiktokgift/kopi.png" alt="Gift Hajar Aswad" />
+                <span id="lblHajarSelectedGift">Gift Pemicu: Kopi</span>
+              </div>
+              <div id="gridHajarGift" class="gift-grid"></div>
+              <input id="inpHajarGiftName" type="text" class="text-input" value="Kopi" placeholder="Atau ketik nama gift (misal: Kopi, TikTok)..." />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Durasi Mencium Hajar Aswad</span>
+                <span id="valHajarStaySec" class="slider-val">3.5 dtk</span>
+              </div>
+              <input id="rngHajarStaySec" type="range" min="2.0" max="5.0" step="0.5" value="3.5" />
+            </div>
+            <button id="btnSimHajarGift" type="button" class="action-btn gold full">🕋 Uji Animasi Cium Hajar Aswad</button>
+          </div>
+
+          <div class="sub-box">
+            <label class="switch-row">
+              <span><b>3. Masuk Ka'bah</b> (3–5 dtk)</span>
+              <input id="chkKabahGift" type="checkbox" checked />
+            </label>
+            <select id="selKabahGiftMode" class="text-input">
+              <option value="specific">Gift Tertentu (Pilih)</option>
+              <option value="all">Semua Gift TikTok</option>
+            </select>
+            <div id="wrapKabahGiftSpecific" style="display:flex;flex-direction:column;gap:6px;">
+              <div class="selected-gift-bar">
+                <img id="imgKabahSelectedGift" src="./img/tiktokgift/mawar.png" alt="Gift Ka'bah" />
+                <span id="lblKabahSelectedGift">Gift Pemicu: Mawar</span>
+              </div>
+              <div id="gridKabahGift" class="gift-grid"></div>
+              <input id="inpKabahGiftName" type="text" class="text-input" value="Mawar" placeholder="Atau ketik nama gift (misal: Mawar, Ketupat)..." />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Durasi di Dalam Ka'bah</span>
+                <span id="valKabahStaySec" class="slider-val">4.0 dtk</span>
+              </div>
+              <input id="rngKabahStaySec" type="range" min="3.0" max="5.0" step="0.5" value="4.0" />
+            </div>
+            <button id="btnSimKabahGift" type="button" class="action-btn gold full">🕌 Uji Animasi Masuk Ka'bah</button>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">Simulasi Uji Coba</div>
+          <button id="btnSimJoin" type="button" class="action-btn gold full">👤 Simulasi Penonton Join (Assalamu'alaikum)</button>
+          <button id="btnSimLike" type="button" class="action-btn full" style="background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff;">❤️ Uji Tap-Tap Like (1 Love Melayang)</button>
+          <div class="row-input">
+            <input id="inpSimComment" type="text" class="text-input" value="Semoga kita semua bisa berangkat haji aamiin" placeholder="Isi komentar uji..." />
+            <button id="btnSimComment" type="button" class="action-btn green">Kirim</button>
+          </div>
+          <button id="btnResetViewers" type="button" class="action-btn danger full">↺ Reset Jamaah Penonton</button>
+        </div>
+      </div>
+
+      <div class="drawer-foot">
+        <button id="btnSaveSettings" type="button" class="action-btn green full">💾 Simpan Pengaturan</button>
+      </div>
+    </aside>
+
+    <div id="toast"></div>
+  </div>
+
+  <script src="js/games/simulasihaji.js?v=1798780458972"></script>
+  <script src="js/scroll_safe_stepper.js"></script>
+</body>
+</html>
