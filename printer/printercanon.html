@@ -1,0 +1,1714 @@
+<!doctype html>
+<html lang="id" data-self-responsive-stage="true">
+<head>
+  <script src="../js/web_access_guard.js?v=1798780458972"></script>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<title>Canon A4 Photo Printer - TikTok Live Interactive Game</title>
+	<script src="../js/responsive_916_stage.js"></script>
+	<meta name="description" content="TikTok Live Canon A4 Photo Printer and Word Guessing Game with 2-Minute Wall of Fame, Draggable Host Webcam, and Interaction Slip Printer">
+	<meta name="author" content="AI Studio">
+
+	<link rel="stylesheet" href="assets/css/reset.css?v=1.0">
+	
+	<script type="text/javascript" src="lang/words_en.js"></script>
+	<script type="text/javascript" src="lang/msg_en.js"></script>
+	<script type="text/javascript" src="assets/tts/speakClient.js"></script>
+	<script type="text/javascript" src="assets/js/jquery.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+	<script type="text/javascript" src="assets/js/connection.js"></script>
+	<script src="../js/games/printercanon-1.js?v=1798780458972"></script>
+
+	<style>
+		/* ========================================================
+		   ROOT & GLOBAL RESETS
+		   ======================================================== */
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+			user-select: none;
+			-webkit-user-select: none;
+		}
+
+		html, body {
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background: #090b10;
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+			color: #ffffff;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+		}
+
+		/* ========================================================
+		   9:16 TIKTOK PORTRAIT CONTAINER
+		   ======================================================== */
+		#appContainer {
+			position: relative;
+			width: min(100vw, calc(100dvh * 9 / 16));
+			height: 100vh;
+			height: 100dvh;
+			max-height: 100dvh;
+			overflow: hidden;
+			background: radial-gradient(circle at 50% 25%, #231c2b 0%, #110e17 70%, #07060a 100%);
+			box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+			display: flex;
+			flex-direction: column;
+			transition: width 0.3s ease;
+		}
+
+		/* Tablet Mode / Widescreen Display Mode */
+		#appContainer.tablet-display-mode {
+			width: min(100vw, calc(100dvh * 4 / 3)) !important;
+			max-width: 960px !important;
+		}
+		@media (min-width: 768px) {
+			#appContainer.tablet-display-mode {
+				width: min(95vw, 900px) !important;
+			}
+		}
+
+		/* Studio Acoustic Foam Wall Pattern (From Reference Photo) */
+		.studio-wall-bg {
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			z-index: 1;
+			background-color: #17141d;
+			background-image: 
+				radial-gradient(circle at 50% 30%, rgba(147, 51, 234, 0.08) 0%, transparent 70%),
+				linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+				linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+			background-size: 100% 100%, 28px 28px, 28px 28px;
+			pointer-events: none;
+		}
+
+		/* Wooden Desk Table Surface */
+		.wooden-table {
+			position: absolute;
+			bottom: 0;
+			left: 0;
+			right: 0;
+			height: 29%;
+			background: linear-gradient(180deg, #3d2315 0%, #25140b 40%, #110803 100%);
+			border-top: 3px solid #63391f;
+			box-shadow: inset 0 10px 25px rgba(0,0,0,0.7), 0 -8px 25px rgba(0,0,0,0.8);
+			z-index: 10;
+		}
+		.table-wood-grain {
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			opacity: 0.12;
+			background: repeating-linear-gradient(90deg, transparent, transparent 24px, rgba(0,0,0,0.5) 24px, rgba(0,0,0,0.5) 28px);
+			pointer-events: none;
+		}
+
+		/* ========================================================
+		   TOP BAR: LIVE STREAM STATS & BRANDING
+		   ======================================================== */
+		.top-stream-bar {
+			position: absolute;
+			top: 10px;
+			left: 10px;
+			right: 10px;
+			z-index: 40;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			pointer-events: none;
+		}
+
+		.streamer-badge {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			background: rgba(15, 18, 28, 0.88);
+			padding: 4px 10px 4px 5px;
+			border-radius: 20px;
+			border: 1px solid rgba(255, 255, 255, 0.15);
+			backdrop-filter: blur(8px);
+			pointer-events: auto;
+		}
+		.streamer-avatar {
+			width: 28px;
+			height: 28px;
+			border-radius: 50%;
+			border: 1.5px solid #ff007f;
+			object-fit: cover;
+		}
+		.streamer-info {
+			display: flex;
+			flex-direction: column;
+		}
+		.streamer-name {
+			font-size: 11px;
+			font-weight: 800;
+			color: #fff;
+			letter-spacing: 0.3px;
+		}
+		.streamer-likes {
+			font-size: 9px;
+			font-weight: 700;
+			color: #f43f5e;
+		}
+
+		.stream-stats {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			pointer-events: auto;
+		}
+		.stat-pill {
+			background: rgba(15, 18, 28, 0.88);
+			border: 1px solid rgba(255, 255, 255, 0.12);
+			border-radius: 14px;
+			padding: 3px 8px;
+			font-size: 10px;
+			font-weight: 700;
+			color: #fbbf24;
+			backdrop-filter: blur(8px);
+		}
+
+		/* Wall Header Banner */
+		.wall-header-banner {
+			position: absolute;
+			top: 48px;
+			left: 50%;
+			transform: translateX(-50%);
+			background: rgba(15, 12, 25, 0.92);
+			border: 1.5px solid #eab308;
+			border-radius: 16px;
+			padding: 4px 14px;
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			z-index: 12;
+			box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+			white-space: nowrap;
+		}
+		.wall-header-title {
+			font-size: 10.5px;
+			font-weight: 900;
+			color: #facc15;
+			letter-spacing: 0.5px;
+		}
+
+		/* ========================================================
+		   PHOTO WALL OF FAME (DINDING GALERI HADIAH 2 MENIT)
+		   ======================================================== */
+		.photo-wall-container {
+			position: absolute;
+			top: 50px;
+			left: 8px;
+			right: 8px;
+			bottom: 27%;
+			z-index: 5;
+			display: flex;
+			justify-content: space-between;
+			pointer-events: none;
+		}
+
+		.wall-column {
+			width: 29%;
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
+
+		.wall-frame-item {
+			position: relative;
+			width: 100%;
+			background: linear-gradient(135deg, rgba(28, 22, 42, 0.95), rgba(14, 11, 22, 0.95));
+			border: 2px solid #facc15;
+			border-radius: 8px;
+			padding: 4px;
+			box-shadow: 0 4px 15px rgba(0, 0, 0, 0.7), 0 0 10px rgba(250, 204, 21, 0.25);
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			pointer-events: auto;
+			transition: transform 0.3s ease, opacity 0.5s ease;
+			animation: wallMountPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+		}
+
+		.wall-frame-item.silver {
+			border-color: #93c5fd;
+			box-shadow: 0 4px 15px rgba(0, 0, 0, 0.7), 0 0 10px rgba(147, 197, 253, 0.3);
+		}
+		.wall-frame-item.crystal {
+			border-color: #f472b6;
+			box-shadow: 0 4px 15px rgba(0, 0, 0, 0.7), 0 0 12px rgba(244, 114, 182, 0.4);
+		}
+
+		.wall-frame-item.expiring {
+			animation: wallPulseExpiring 1s infinite alternate;
+		}
+
+		.wall-frame-item.expired {
+			opacity: 0;
+			transform: scale(0.6) translateY(-15px);
+		}
+
+		@keyframes wallMountPop {
+			0% { transform: scale(0.3) translateY(40px); opacity: 0; }
+			100% { transform: scale(1) translateY(0); opacity: 1; }
+		}
+
+		@keyframes wallPulseExpiring {
+			0% { border-color: #ef4444; box-shadow: 0 0 15px rgba(239, 68, 68, 0.8); }
+			100% { border-color: #fbbf24; box-shadow: 0 0 5px rgba(251, 191, 36, 0.4); }
+		}
+
+		.frame-corner {
+			position: absolute;
+			width: 6px;
+			height: 6px;
+			border: 1.5px solid #fff;
+		}
+		.corner-tl { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+		.corner-tr { top: -2px; right: -2px; border-left: none; border-bottom: none; }
+		.corner-bl { bottom: -2px; left: -2px; border-right: none; border-top: none; }
+		.corner-br { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+
+		.frame-avatar-wrap {
+			position: relative;
+			width: 44px;
+			height: 44px;
+			margin: 2px 0;
+		}
+		.frame-avatar {
+			width: 100%;
+			height: 100%;
+			border-radius: 50%;
+			border: 2px solid #fff;
+			object-fit: cover;
+			background: #281930;
+		}
+		.frame-badge-icon {
+			position: absolute;
+			bottom: -2px;
+			right: -2px;
+			width: 16px;
+			height: 16px;
+			border-radius: 50%;
+			background: #f59e0b;
+			border: 1px solid #fff;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 9px;
+		}
+
+		.frame-username {
+			font-size: 9px;
+			font-weight: 800;
+			color: #fff;
+			max-width: 90%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			text-align: center;
+			text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+		}
+
+		.frame-gift-label {
+			font-size: 8px;
+			font-weight: 700;
+			color: #fbbf24;
+			max-width: 90%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			text-align: center;
+		}
+
+		.frame-countdown {
+			margin-top: 3px;
+			background: rgba(0, 0, 0, 0.75);
+			border: 1px solid rgba(255, 255, 255, 0.2);
+			border-radius: 10px;
+			padding: 1px 6px;
+			font-size: 8px;
+			font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+			font-weight: 800;
+			color: #10b981;
+			display: flex;
+			align-items: center;
+			gap: 3px;
+		}
+		.frame-countdown.urgent {
+			color: #ef4444;
+			animation: blinkUrgent 0.8s infinite;
+		}
+		@keyframes blinkUrgent {
+			0%, 100% { opacity: 1; }
+			50% { opacity: 0.3; }
+		}
+
+		/* ========================================================
+		   CANON A4 PRINTER STAGE & ROLLER PAPER FEED SYSTEM
+		   ======================================================== */
+		.printer-stage {
+			position: absolute;
+			bottom: 50px;
+			left: 50%;
+			transform: translateX(-50%);
+			width: 92%;
+			max-width: 390px;
+			z-index: 20;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+		}
+
+		.printer-top-slot {
+			position: relative;
+			width: 240px;
+			height: 22px;
+			background: #11141c;
+			border-radius: 6px 6px 0 0;
+			border: 2px solid #232838;
+			border-bottom: none;
+			box-shadow: inset 0 4px 10px rgba(0,0,0,0.9);
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			z-index: 26;
+		}
+		.top-feed-guide {
+			width: 210px;
+			height: 6px;
+			background: #06080c;
+			border-radius: 3px;
+			box-shadow: inset 0 2px 5px rgba(0,0,0,0.95);
+		}
+
+		.printer-roller-chamber {
+			position: absolute;
+			bottom: 136px;
+			left: 50%;
+			transform: translateX(-50%);
+			width: 240px;
+			height: 332px;
+			overflow: hidden;
+			z-index: 22;
+			pointer-events: none;
+			display: none;
+			contain: layout style;
+		}
+
+		.a4-photo-sheet {
+			position: absolute;
+			bottom: 8px;
+			left: 7px;
+			width: 226px;
+			height: 320px;
+			background: #ffffff;
+			border-radius: 5px;
+			padding: 3px;
+			box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.35);
+			overflow: hidden;
+			transform: translate3d(0, 328px, 0);
+			will-change: transform;
+			backface-visibility: hidden;
+			-webkit-backface-visibility: hidden;
+		}
+
+		.a4-printed-layer {
+			position: relative;
+			width: 100%;
+			height: 100%;
+			border-radius: 3px;
+			border: 1.5px solid #facc15;
+			background: linear-gradient(135deg, #1f0b2f 0%, #120420 50%, #2e0842 100%);
+			padding: 9px 7px 7px 7px;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: space-between;
+			overflow: hidden;
+		}
+
+		/* Blank glossy photo paper curtain + realistic CMYK fresh-ink printhead edge */
+		.a4-unprinted-mask {
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			height: 360px;
+			z-index: 12;
+			pointer-events: none;
+			display: flex;
+			flex-direction: column;
+			transform: translate3d(0, -24px, 0);
+			will-change: transform;
+			backface-visibility: hidden;
+			-webkit-backface-visibility: hidden;
+		}
+
+		.a4-ink-wet-edge {
+			width: 100%;
+			height: 26px;
+			flex-shrink: 0;
+			background: linear-gradient(
+				180deg,
+				rgba(255, 255, 255, 0) 0%,
+				rgba(56, 189, 248, 0.16) 24%,
+				rgba(236, 72, 153, 0.18) 44%,
+				rgba(250, 204, 21, 0.14) 58%,
+				rgba(248, 250, 252, 0.9) 80%,
+				#ffffff 100%
+			);
+		}
+
+		.a4-blank-paper-body {
+			flex: 1;
+			width: 100%;
+			background: linear-gradient(180deg, #ffffff 0%, #f8fafc 45%, #eef2f6 100%);
+		}
+
+		/* One-shot glossy photo finish reflection when print reaches 100% */
+		.a4-gloss-sheen {
+			position: absolute;
+			top: -10%;
+			left: 0;
+			width: 48%;
+			height: 120%;
+			z-index: 14;
+			pointer-events: none;
+			background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.34) 50%, transparent 100%);
+			transform: translate3d(-170%, 0, 0) skewX(-22deg);
+			opacity: 0;
+			will-change: transform, opacity;
+		}
+
+		.a4-photo-sheet.print-complete .a4-gloss-sheen {
+			animation: a4GlossFinishSweep 0.55s ease-out forwards;
+		}
+
+		@keyframes a4GlossFinishSweep {
+			0% {
+				transform: translate3d(-170%, 0, 0) skewX(-22deg);
+				opacity: 0.95;
+			}
+			100% {
+				transform: translate3d(340%, 0, 0) skewX(-22deg);
+				opacity: 0;
+			}
+		}
+
+		/* Physical slot lip shadow & inkjet carriage light fixed at printer mouth */
+		.slot-exit-shadow {
+			position: absolute;
+			bottom: 0;
+			left: 4px;
+			right: 4px;
+			height: 18px;
+			z-index: 18;
+			pointer-events: none;
+			background: linear-gradient(0deg, rgba(6, 8, 12, 0.88) 0%, rgba(6, 8, 12, 0.34) 55%, transparent 100%);
+			transition: opacity 0.2s ease;
+		}
+
+		.printhead-carriage-track {
+			position: absolute;
+			bottom: 6px;
+			left: 7px;
+			width: 226px;
+			height: 10px;
+			z-index: 19;
+			pointer-events: none;
+			overflow: hidden;
+			opacity: 0;
+			transition: opacity 0.22s ease;
+		}
+
+		.printer-roller-chamber.is-printing .printhead-carriage-track {
+			opacity: 1;
+		}
+
+		.printhead-carriage-beam {
+			position: absolute;
+			top: 3px;
+			left: 0;
+			width: 58px;
+			height: 4px;
+			border-radius: 999px;
+			background: linear-gradient(
+				90deg,
+				transparent 0%,
+				rgba(56, 189, 248, 0.9) 25%,
+				rgba(236, 72, 153, 0.95) 50%,
+				rgba(250, 204, 21, 0.9) 75%,
+				transparent 100%
+			);
+			will-change: transform;
+			backface-visibility: hidden;
+			-webkit-backface-visibility: hidden;
+		}
+
+		.printer-roller-chamber.is-printing .printhead-carriage-beam {
+			animation: printheadSweepSmooth 0.48s ease-in-out infinite alternate;
+		}
+
+		@keyframes printheadSweepSmooth {
+			from {
+				transform: translate3d(0px, 0, 0);
+			}
+			to {
+				transform: translate3d(168px, 0, 0);
+			}
+		}
+
+		.printer-roller-chamber.active {
+			display: block;
+		}
+
+		/* Single-curve GPU-compositor upward glide: zero intermediate stops, zero pause, zero jitter */
+		.printer-roller-chamber.active .a4-photo-sheet.rolling-out {
+			animation: paperFeedGlideSmooth 4.6s cubic-bezier(0.10, 0.0, 0.90, 1.0) forwards;
+		}
+
+		.printer-roller-chamber.active .a4-photo-sheet.rolling-out .a4-unprinted-mask {
+			animation: inkProgressiveRevealSmooth 4.6s cubic-bezier(0.10, 0.0, 0.90, 1.0) forwards;
+		}
+
+		@keyframes paperFeedGlideSmooth {
+			from {
+				transform: translate3d(0, 328px, 0);
+			}
+			to {
+				transform: translate3d(0, 0px, 0);
+			}
+		}
+
+		@keyframes inkProgressiveRevealSmooth {
+			from {
+				transform: translate3d(0, -24px, 0);
+			}
+			to {
+				transform: translate3d(0, 324px, 0);
+			}
+		}
+
+		/* Pause inner decorative animations while printing for rock-solid 60fps compositor glide */
+		.a4-photo-sheet.rolling-out .ornate-motif-svg,
+		.a4-photo-sheet.rolling-out .ornate-motif-inner,
+		.a4-photo-sheet.rolling-out .motif-crown-top {
+			animation-play-state: paused !important;
+		}
+
+		.a4-photo-sheet.print-complete {
+			transform: translate3d(0, 0px, 0);
+			box-shadow:
+				0 14px 30px rgba(0, 0, 0, 0.85),
+				0 0 22px rgba(236, 72, 153, 0.45),
+				0 0 34px rgba(168, 85, 247, 0.35);
+		}
+
+		.a4-photo-sheet.print-complete .a4-unprinted-mask {
+			transform: translate3d(0, 340px, 0);
+			opacity: 0;
+		}
+
+		.a4-photo-sheet.spin-and-fly .a4-unprinted-mask {
+			display: none;
+		}
+
+		.printer-stage.has-flying-photo {
+			z-index: 95 !important;
+		}
+
+		.printer-roller-chamber.fly-to-wall {
+			overflow: visible !important;
+			z-index: 100 !important;
+		}
+
+		.printer-roller-chamber.fly-to-wall .slot-exit-shadow,
+		.printer-roller-chamber.fly-to-wall .printhead-carriage-track {
+			opacity: 0;
+		}
+
+		.a4-photo-sheet.spin-and-fly {
+			animation: a4SpinAndFlyToWall 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+			will-change: transform, opacity;
+			transform-origin: center center;
+		}
+
+		@keyframes a4SpinAndFlyToWall {
+			0% {
+				transform: translate3d(0, 0%, 0) scale(1) rotateY(0deg) rotate(0deg);
+				box-shadow: 
+					0 15px 35px rgba(0, 0, 0, 0.9), 
+					0 0 25px rgba(236, 72, 153, 0.6), 
+					0 0 40px rgba(168, 85, 247, 0.5);
+				opacity: 1;
+			}
+			18% {
+				transform: translate3d(0, -75px, 80px) scale(1.18) rotateY(360deg) rotate(-3deg);
+				box-shadow: 
+					0 32px 70px rgba(0, 0, 0, 0.95), 
+					0 0 50px rgba(250, 204, 21, 0.95), 
+					0 0 80px rgba(236, 72, 153, 0.9);
+				opacity: 1;
+			}
+			38% {
+				transform: translate3d(0, -95px, 100px) scale(1.25) rotateY(720deg) rotate(var(--lift-rot, -4deg));
+				box-shadow: 
+					0 40px 85px rgba(0, 0, 0, 1), 
+					0 0 70px rgba(250, 204, 21, 1), 
+					0 0 110px rgba(236, 72, 153, 1);
+				opacity: 1;
+			}
+			52% {
+				transform: translate3d(0, -98px, 90px) scale(1.22) rotateY(720deg) rotate(var(--lift-rot, -2deg));
+				box-shadow: 
+					0 35px 75px rgba(0, 0, 0, 0.95), 
+					0 0 60px rgba(250, 204, 21, 0.95);
+				opacity: 1;
+			}
+			75% {
+				transform: translate3d(calc(var(--target-wall-x, -95px) * 0.65), calc(var(--target-wall-y, -245px) * 0.65), 40px) scale(0.75) rotateY(720deg) rotate(var(--target-rot, -6deg));
+				box-shadow: 
+					0 20px 45px rgba(0, 0, 0, 0.85), 
+					0 0 45px rgba(250, 204, 21, 0.9);
+				opacity: 0.98;
+			}
+			92% {
+				transform: translate3d(calc(var(--target-wall-x, -95px) * 0.92), calc(var(--target-wall-y, -245px) * 0.92), 12px) scale(0.46) rotateY(720deg) rotate(var(--target-rot, -5deg));
+				box-shadow: 
+					0 10px 25px rgba(0, 0, 0, 0.75), 
+					0 0 30px rgba(250, 204, 21, 0.75);
+				opacity: 0.92;
+			}
+			100% {
+				transform: translate3d(var(--target-wall-x, -95px), var(--target-wall-y, -245px), 0) scale(0.38) rotateY(720deg) rotate(var(--target-rot, -4deg));
+				box-shadow: 0 4px 15px rgba(0, 0, 0, 0.7), 0 0 22px rgba(250, 204, 21, 0.6);
+				opacity: 0;
+			}
+		}
+
+		.a4-sheet-header {
+			width: 100%;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			font-size: 8px;
+			font-family: monospace;
+			font-weight: 800;
+			color: #fce7f3;
+			border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+			padding-bottom: 3px;
+		}
+
+		/* ========================================================
+		   MOTIF KEREN BORDER DI LUAR LINGKARAN FOTO PROFIL (A4)
+		   ======================================================== */
+		.avatar-motif-container {
+			position: relative;
+			width: 154px;
+			height: 154px;
+			margin: 3px auto;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.ornate-motif-svg {
+			position: absolute;
+			width: 100%;
+			height: 100%;
+			pointer-events: none;
+			animation: motifSpinSlow 24s linear infinite;
+		}
+		@keyframes motifSpinSlow {
+			0% { transform: rotate(0deg); }
+			100% { transform: rotate(360deg); }
+		}
+
+		.ornate-motif-inner {
+			position: absolute;
+			width: 134px;
+			height: 134px;
+			pointer-events: none;
+			animation: motifSpinRev 16s linear infinite;
+		}
+		@keyframes motifSpinRev {
+			0% { transform: rotate(360deg); }
+			100% { transform: rotate(0deg); }
+		}
+
+		.motif-crown-top {
+			position: absolute;
+			top: -10px;
+			z-index: 8;
+			font-size: 16px;
+			animation: crownBounce 2s infinite ease-in-out;
+		}
+		@keyframes crownBounce {
+			0%, 100% { transform: translateY(0) scale(1); }
+			50% { transform: translateY(-3px) scale(1.08); }
+		}
+
+		.a4-avatar-img {
+			width: 106px;
+			height: 106px;
+			border-radius: 50%;
+			border: 3.5px solid #ffffff;
+			box-shadow: 
+				0 0 15px rgba(255, 255, 255, 0.9), 
+				0 0 25px rgba(236, 72, 153, 0.8),
+				inset 0 0 10px rgba(0,0,0,0.6);
+			object-fit: cover;
+			z-index: 4;
+			background: #1e112a;
+		}
+
+		.a4-donor-name {
+			font-size: 19px;
+			font-weight: 900;
+			font-family: Georgia, serif;
+			color: #ffd27d;
+			text-shadow: 
+				0 0 10px #ff007f,
+				0 0 20px #ff007f,
+				0 2px 4px #000;
+			letter-spacing: 0.8px;
+			text-align: center;
+			margin: 2px 0;
+			max-width: 95%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.a4-gift-badge {
+			background: linear-gradient(90deg, #ff007f, #9333ea);
+			border: 1px solid #fbcfe8;
+			border-radius: 20px;
+			padding: 3px 12px;
+			font-size: 10px;
+			font-weight: 900;
+			color: #ffffff;
+			box-shadow: 0 4px 12px rgba(255, 0, 127, 0.5);
+			margin-bottom: 4px;
+			display: flex;
+			align-items: center;
+			gap: 4px;
+		}
+
+		.a4-footer-msg {
+			font-size: 9px;
+			font-weight: 800;
+			color: #fbcfe8;
+			text-align: center;
+			text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+		}
+
+		/* ========================================================
+		   CANON CHASSIS & INTERACTION SLIP PRINTER TRAY
+		   ======================================================== */
+		.canon-chassis {
+			position: relative;
+			width: 100%;
+			height: 122px;
+			background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 30%, #cbd5e1 75%, #94a3b8 100%);
+			border-radius: 12px;
+			border: 2px solid #ffffff;
+			box-shadow: 
+				0 15px 35px rgba(0, 0, 0, 0.8),
+				inset 0 2px 4px rgba(255, 255, 255, 0.9),
+				inset 0 -3px 8px rgba(0, 0, 0, 0.3);
+			display: flex;
+			flex-direction: column;
+			justify-content: space-between;
+			padding: 8px 14px;
+			z-index: 25;
+		}
+
+		.printer-top-trim {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			border-bottom: 1.5px solid rgba(0,0,0,0.12);
+			padding-bottom: 5px;
+		}
+		.canon-brand {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+		.canon-brand-text {
+			font-family: "Arial Black", Gadget, sans-serif;
+			font-size: 13px;
+			font-weight: 900;
+			color: #c92a2a;
+			letter-spacing: -0.5px;
+			text-shadow: 0 1px 1px rgba(255,255,255,0.8);
+		}
+		.canon-model-badge {
+			font-size: 8px;
+			font-weight: 800;
+			color: #334155;
+			background: #e2e8f0;
+			padding: 1px 6px;
+			border-radius: 4px;
+			border: 1px solid #94a3b8;
+		}
+
+		.printer-status-leds {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+		}
+		.led-light {
+			width: 7px;
+			height: 7px;
+			border-radius: 50%;
+			background: #10b981;
+			box-shadow: 0 0 8px #10b981;
+		}
+		.led-light.busy {
+			background: #f59e0b;
+			box-shadow: 0 0 8px #f59e0b;
+			animation: ledBlink 0.4s infinite alternate;
+		}
+		@keyframes ledBlink {
+			0% { opacity: 0.3; }
+			100% { opacity: 1; }
+		}
+
+		.printer-front-controls {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			margin: 3px 0;
+		}
+
+		.printer-lcd-screen {
+			flex: 1;
+			background: #041226;
+			border: 2px solid #0f2744;
+			border-radius: 6px;
+			padding: 4px 8px;
+			box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 8px rgba(34, 211, 238, 0.2);
+			display: flex;
+			flex-direction: column;
+			gap: 2px;
+			font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+		}
+		.lcd-row-1 {
+			font-size: 10px;
+			font-weight: 900;
+			color: #38bdf8;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			text-shadow: 0 0 5px rgba(56, 189, 248, 0.6);
+		}
+		.lcd-row-2 {
+			font-size: 8px;
+			font-weight: 700;
+			color: #7dd3fc;
+			display: flex;
+			justify-content: space-between;
+			opacity: 0.9;
+		}
+		.lcd-row-3 {
+			font-size: 7.5px;
+			color: #38bdf8;
+			letter-spacing: 0.5px;
+		}
+
+		.printer-buttons-cluster {
+			display: flex;
+			align-items: center;
+			gap: 5px;
+		}
+		.canon-btn {
+			width: 16px;
+			height: 16px;
+			border-radius: 50%;
+			border: 1px solid rgba(0,0,0,0.3);
+			cursor: pointer;
+			box-shadow: 0 2px 4px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,255,0.7);
+		}
+		.btn-power { background: #10b981; }
+		.btn-cyan { background: #0284c7; }
+		.btn-red { background: #dc2626; }
+
+		.printer-eject-bay {
+			position: relative;
+			width: 100%;
+			height: 22px;
+			background: #090c12;
+			border-radius: 4px;
+			box-shadow: inset 0 4px 10px rgba(0,0,0,0.9);
+			border: 1px solid #1e293b;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			overflow: hidden;
+		}
+		.eject-slot-slit {
+			width: 78%;
+			height: 4px;
+			background: #000000;
+			border-radius: 2px;
+			box-shadow: inset 0 2px 4px rgba(0,0,0,1);
+		}
+
+		/* ========================================================
+		   PROMINENT PRINTED SLIP CARD
+		   ======================================================== */
+		.front-slip-stage {
+			position: absolute;
+			bottom: calc(29% + 14px);
+			left: 50%;
+			transform: translateX(-50%);
+			width: 94%;
+			max-width: 355px;
+			z-index: 38;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			pointer-events: none;
+		}
+
+		.printed-slip-card {
+			width: 320px;
+			max-width: 98%;
+			background: linear-gradient(180deg, #ffffff 0%, #f8fafc 82%, #f1f5f9 100%);
+			border: 2px solid #cbd5e1;
+			border-radius: 12px;
+			padding: 10px 14px;
+			box-shadow: 
+				0 16px 32px rgba(0, 0, 0, 0.8), 
+				0 0 25px rgba(255, 255, 255, 0.45),
+				inset 0 1px 0 rgba(255, 255, 255, 0.95);
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			animation: slipEjectSmooth 0.5s cubic-bezier(0.18, 0.9, 0.3, 1.22) forwards;
+			pointer-events: auto;
+		}
+
+		@keyframes slipEjectSmooth {
+			0% { 
+				transform: translateY(22px) scale(0.85); 
+				opacity: 0; 
+			}
+			100% { 
+				transform: translateY(0) scale(1); 
+				opacity: 1; 
+			}
+		}
+
+		.slip-avatar-frame {
+			position: relative;
+			width: 50px;
+			height: 50px;
+			flex-shrink: 0;
+		}
+
+		.slip-avatar {
+			width: 100%;
+			height: 100%;
+			border-radius: 50%;
+			border: 2.5px solid #3b82f6;
+			box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+			object-fit: cover;
+		}
+
+		.slip-avatar-badge {
+			position: absolute;
+			bottom: -3px;
+			right: -3px;
+			width: 20px;
+			height: 20px;
+			border-radius: 50%;
+			background: #1e293b;
+			border: 1.5px solid #ffffff;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 11px;
+			box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+		}
+
+		.slip-info {
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+			flex: 1;
+			gap: 2.5px;
+		}
+
+		.slip-header-row {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			width: 100%;
+		}
+
+		.slip-title {
+			font-size: 10px;
+			font-weight: 900;
+			color: #2563eb;
+			letter-spacing: 0.5px;
+			text-transform: uppercase;
+		}
+
+		.slip-badge-pill {
+			font-size: 9px;
+			font-weight: 800;
+			padding: 1px 8px;
+			border-radius: 10px;
+			background: #dbeafe;
+			color: #1d4ed8;
+		}
+
+		.slip-name {
+			font-size: 14.5px;
+			font-weight: 900;
+			color: #0f172a;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			line-height: 1.2;
+		}
+
+		.slip-tag {
+			font-size: 12.5px;
+			font-weight: 800;
+			color: #e11d48;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			line-height: 1.2;
+		}
+
+		/* ========================================================
+		   TEBAK KATA (WORD GUESSING GAME BOARD)
+		   ======================================================== */
+		.guess-board-wrap {
+			position: absolute;
+			bottom: 6px;
+			left: 10px;
+			right: 10px;
+			z-index: 35;
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+		}
+
+		.guess-board-card {
+			background: rgba(15, 23, 42, 0.95);
+			border: 1.5px solid #3b82f6;
+			border-radius: 12px;
+			padding: 6px 12px;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			backdrop-filter: blur(10px);
+			box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+		}
+
+		.guess-clue-box {
+			display: flex;
+			flex-direction: column;
+			gap: 1px;
+		}
+		.guess-badge-label {
+			font-size: 8.5px;
+			font-weight: 800;
+			color: #38bdf8;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+		}
+		.guess-word-display {
+			font-size: 15px;
+			font-weight: 900;
+			color: #facc15;
+			letter-spacing: 2px;
+			font-family: monospace;
+			text-shadow: 0 0 10px rgba(250, 204, 21, 0.5);
+		}
+
+		.guess-call-to-action {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-end;
+			text-align: right;
+		}
+		.cta-main {
+			font-size: 9.5px;
+			font-weight: 800;
+			color: #ffffff;
+		}
+		.cta-sub {
+			font-size: 8px;
+			font-weight: 700;
+			color: #10b981;
+		}
+
+		/* ========================================================
+		   DRAGGABLE HOST CAMERA
+		   ======================================================== */
+		.camera-wrapper {
+			position: absolute;
+			top: 75px;
+			right: 15px;
+			width: 105px;
+			height: 105px;
+			border-radius: 50%;
+			overflow: hidden;
+			border: 3px solid #ff007f;
+			box-shadow: 0 8px 25px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 0, 127, 0.5);
+			z-index: 85;
+			cursor: grab;
+			touch-action: none;
+			background: #000000;
+			display: none;
+			transition: border-radius 0.2s;
+			user-select: none;
+		}
+
+		.camera-wrapper.square {
+			border-radius: 14px;
+		}
+
+		.camera-wrapper:active {
+			cursor: grabbing;
+		}
+
+		#cameraVideo {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			transform: scaleX(-1);
+			pointer-events: none;
+		}
+
+		.cam-drag-handle {
+			position: absolute;
+			bottom: 3px;
+			left: 50%;
+			transform: translateX(-50%);
+			background: rgba(0,0,0,0.75);
+			border-radius: 6px;
+			padding: 1px 6px;
+			font-size: 8px;
+			font-weight: 800;
+			color: #ffd700;
+			letter-spacing: 0.5px;
+			pointer-events: none;
+		}
+
+		/* ========================================================
+		   SETTINGS DRAWER & TEST SIMULATOR
+		   ======================================================== */
+		#panelPengaturanGame {
+			display: none;
+			position: absolute;
+			bottom: 0;
+			left: 0;
+			right: 0;
+			width: 100%;
+			background: rgba(15, 18, 28, 0.98);
+			color: #f1f5f9;
+			padding: 14px;
+			border-radius: 16px 16px 0 0;
+			border: 2px solid #3b82f6;
+			border-bottom: none;
+			box-shadow: 0 -10px 40px rgba(0,0,0,0.9);
+			max-height: 78%;
+			overflow-y: auto;
+			z-index: 99999;
+			font-size: 12px;
+			pointer-events: auto;
+		}
+
+		.settings-header {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 12px;
+			border-bottom: 1px solid rgba(255,255,255,0.15);
+			padding-bottom: 6px;
+		}
+
+		.settings-title {
+			font-size: 13px;
+			font-weight: 900;
+			color: #38bdf8;
+		}
+
+		.setting-sec-title {
+			font-size: 12px;
+			font-weight: 800;
+			color: #fbbf24;
+			margin: 10px 0 6px 0;
+			display: flex;
+			align-items: center;
+			gap: 5px;
+		}
+
+		.btn-action-primary {
+			width: 100%;
+			padding: 10px;
+			background: linear-gradient(135deg, #2563eb, #1d4ed8);
+			color: white;
+			border: none;
+			border-radius: 8px;
+			font-weight: 800;
+			font-size: 13px;
+			cursor: pointer;
+			margin-bottom: 8px;
+			box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+		}
+
+		.test-buttons-grid {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 6px;
+			margin-bottom: 10px;
+		}
+
+		.btn-test {
+			padding: 8px;
+			border-radius: 6px;
+			border: 1px solid rgba(255,255,255,0.2);
+			background: #1e293b;
+			color: #fff;
+			font-size: 11px;
+			font-weight: 800;
+			cursor: pointer;
+			text-align: center;
+			transition: background 0.2s;
+		}
+
+		.btn-test:hover, .btn-test:active {
+			background: #334155;
+		}
+
+		.btn-test.pink {
+			background: linear-gradient(135deg, #db2777, #be185d);
+			border-color: #f472b6;
+		}
+
+		.btn-test.green {
+			background: linear-gradient(135deg, #059669, #047857);
+			border-color: #34d399;
+		}
+
+		.btn-test.purple {
+			background: linear-gradient(135deg, #7c3aed, #6d28d9);
+			border-color: #c084fc;
+		}
+
+		/* In-Game Toast Notification Popup */
+		.game-toast-popup {
+			position: absolute;
+			top: 60px;
+			left: 50%;
+			transform: translateX(-50%) translateY(-20px);
+			background: rgba(15, 23, 42, 0.95);
+			border: 1.5px solid #38bdf8;
+			color: #ffffff;
+			padding: 7px 14px;
+			border-radius: 20px;
+			font-size: 11px;
+			font-weight: 800;
+			box-shadow: 0 8px 25px rgba(0,0,0,0.7);
+			z-index: 100000;
+			opacity: 0;
+			pointer-events: none;
+			transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+			text-align: center;
+			max-width: 88%;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.game-toast-popup.show {
+			opacity: 1;
+			transform: translateX(-50%) translateY(0);
+		}
+	</style>
+</head>
+<body>
+
+	<div id="appContainer">
+
+		<!-- Studio Acoustic Foam Wall Background Texture -->
+		<div class="studio-wall-bg"></div>
+
+		<!-- Wooden Desk Table Surface -->
+		<div class="wooden-table">
+			<div class="table-wood-grain"></div>
+		</div>
+
+		<!-- Top Bar: Live Streamer Info & Stats -->
+		<div class="top-stream-bar">
+			<div class="streamer-badge" onclick="toggleSettingsPanel(true)" style="cursor: pointer;">
+				<img src="../img/image.png" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=window.DEFAULT_AVATAR_SVG;}" class="streamer-avatar" id="hostAvatar" alt="Host">
+				<div class="streamer-info">
+					<span class="streamer-name">CANON PHOTO LIVE</span>
+					<span class="streamer-likes" id="liveLikesLabel">❤️ <span id="totalLikesCount">0</span> Likes</span>
+				</div>
+			</div>
+			<div class="stream-stats" style="pointer-events: auto; display: flex; align-items: center; gap: 6px;">
+				<div class="stat-pill">👥 <span id="viewerCountDisplay">0</span></div>
+				<button id="btnToggleSetting" type="button" class="btn-setting-primary" onclick="toggleSettingsPanel()" style="background: rgba(15, 18, 28, 0.88); border: 1px solid #38bdf8; border-radius: 14px; padding: 3px 10px; font-size: 10px; font-weight: 700; color: #38bdf8; cursor: pointer; backdrop-filter: blur(8px);">
+					⚙️ Setting
+				</button>
+			</div>
+		</div>
+
+		<!-- Photo Wall of Fame (Dinding Galeri Hadiah 2 Menit - HANYA UNTUK GIFT) -->
+		<div class="photo-wall-container">
+			<!-- Left Wall Column (4 Photo Slots) -->
+			<div class="wall-column" id="wallColLeft"></div>
+
+			<!-- Right Wall Column (4 Photo Slots) -->
+			<div class="wall-column" id="wallColRight"></div>
+		</div>
+
+		<!-- Draggable Host Floating Camera (Fitur On Camera) -->
+		<div class="camera-wrapper" id="cameraWrapper">
+			<video id="cameraVideo" autoplay playsinline muted></video>
+			<div class="cam-drag-handle">CAMERA</div>
+		</div>
+
+		<!-- The Canon A4 Desktop Printer Stage -->
+		<div class="printer-stage">
+			
+			<!-- ROLLER CHAMBER: A4 Paper Is Physically Pushed Upwards Smoothly From Inside The Printer Roller! -->
+			<div class="printer-roller-chamber" id="printerRollerChamber">
+				<div class="a4-photo-sheet" id="a4PhotoSheet">
+					<div class="a4-printed-layer">
+						<div class="a4-sheet-header">
+							<span>Antrean: <b id="a4QueueNum">0</b></span>
+							<span>Lembar: <b id="a4TotalPrinted">149,614</b></span>
+						</div>
+
+						<!-- MOTIF KEREN BORDER DI LUAR LINGKARAN PROFIL -->
+						<div class="avatar-motif-container">
+							<!-- Glowing Crown at Apex -->
+							<div class="motif-crown-top">👑</div>
+
+							<!-- Outer Ornate Filigree Sunburst Wings & Baroque Stars -->
+							<svg class="ornate-motif-svg" viewBox="0 0 160 160">
+								<defs>
+									<linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+										<stop offset="0%" stop-color="#ffd700" />
+										<stop offset="50%" stop-color="#ff007f" />
+										<stop offset="100%" stop-color="#38bdf8" />
+									</linearGradient>
+								</defs>
+								<g stroke="url(#goldGrad)" stroke-width="2" fill="none">
+									<circle cx="80" cy="80" r="74" stroke-dasharray="3 6" opacity="0.88"/>
+									<circle cx="80" cy="80" r="68" stroke-width="1.2"/>
+									<path d="M 80,4 Q 85,30 96,36 Q 80,48 80,48 Q 80,48 64,36 Q 75,30 80,4 Z" fill="rgba(250, 204, 21, 0.3)" />
+									<path d="M 80,156 Q 85,130 96,124 Q 80,112 80,112 Q 80,112 64,124 Q 75,130 80,156 Z" fill="rgba(250, 204, 21, 0.3)" />
+									<path d="M 4,80 Q 30,85 36,96 Q 48,80 48,80 Q 48,80 36,64 Q 30,75 4,80 Z" fill="rgba(236, 72, 153, 0.3)" />
+									<path d="M 156,80 Q 130,85 124,96 Q 112,80 112,80 Q 112,80 124,64 Q 130,75 156,80 Z" fill="rgba(236, 72, 153, 0.3)" />
+									<path d="M 26,26 L 36,36 L 26,46 L 16,36 Z" fill="#ffd700" opacity="0.92" />
+									<path d="M 134,26 L 144,36 L 134,46 L 124,36 Z" fill="#ffd700" opacity="0.92" />
+									<path d="M 26,134 L 36,144 L 26,154 L 16,144 Z" fill="#ffd700" opacity="0.92" />
+									<path d="M 134,134 L 144,144 L 134,154 L 124,144 Z" fill="#ffd700" opacity="0.92" />
+								</g>
+							</svg>
+
+							<!-- Counter-Rotating Inner Ornate Bezel -->
+							<svg class="ornate-motif-inner" viewBox="0 0 138 138">
+								<g stroke="#38bdf8" stroke-width="1.2" fill="none" opacity="0.88">
+									<polygon points="69,2 84,28 114,28 92,48 100,76 69,60 38,76 46,48 24,28 54,28" stroke="#ff007f" stroke-width="1.5"/>
+									<circle cx="69" cy="69" r="56" stroke="#facc15" stroke-dasharray="4 4" stroke-width="2"/>
+								</g>
+							</svg>
+
+							<!-- Circular Avatar Image -->
+							<img src="../img/image.png" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=window.DEFAULT_AVATAR_SVG;}" class="a4-avatar-img" id="a4UserImg" alt="Donor Photo">
+						</div>
+
+						<div class="a4-donor-name" id="a4UserName">Maheee</div>
+
+						<div class="a4-gift-badge" id="a4GiftBadge">
+							<span>🎁</span>
+							<span id="a4GiftDetail">Galaxy Motor Sport x1</span>
+						</div>
+
+						<div class="a4-footer-msg" id="a4FooterMsg">
+							✨ TERIMAKASIH SUDAH MAMPIR ✨
+						</div>
+					</div>
+
+					<!-- Blank glossy photo paper + progressive CMYK fresh-ink printhead edge -->
+					<div class="a4-unprinted-mask" id="a4UnprintedMask">
+						<div class="a4-ink-wet-edge"></div>
+						<div class="a4-blank-paper-body"></div>
+					</div>
+
+					<!-- Subtle glossy finish reflection sweep on completion -->
+					<div class="a4-gloss-sheen" id="a4GlossSheen"></div>
+				</div>
+
+				<!-- Physical slot lip shadow + sliding inkjet carriage beam at mouth -->
+				<div class="slot-exit-shadow"></div>
+				<div class="printhead-carriage-track" id="printheadTrack">
+					<div class="printhead-carriage-beam"></div>
+				</div>
+			</div>
+
+			<!-- Top Feeder Slot (Top Roller Mouth) -->
+			<div class="printer-top-slot">
+				<div class="top-feed-guide"></div>
+			</div>
+
+			<!-- Canon Modern Desktop Printer Chassis -->
+			<div class="canon-chassis">
+				<div class="printer-top-trim">
+					<div class="canon-brand">
+						<span class="canon-brand-text">Canon</span>
+						<span class="canon-model-badge">PIXMA G-SERIES A4</span>
+					</div>
+					<div class="printer-status-leds">
+						<div class="led-light" id="printerLed"></div>
+						<span style="font-size: 8px; font-weight: 800; color: #475569;" id="printerPowerTxt">ONLINE</span>
+					</div>
+				</div>
+
+				<!-- Front Digital LCD Monitor -->
+				<div class="printer-front-controls">
+					<div class="printer-lcd-screen">
+						<div class="lcd-row-1" id="lcdStatusText">Mencetak: Siap Cetak</div>
+						<div class="lcd-row-2">
+							<span>Lembar: <b id="lcdPrintedCount">149,614</b></span>
+							<span>Antrean: <b id="lcdQueueCount">0</b></span>
+						</div>
+						<div class="lcd-row-3" id="lcdProgressBar">[===========] READY</div>
+					</div>
+
+					<div class="printer-buttons-cluster">
+						<button class="canon-btn btn-power" title="Power" onclick="beepPrinter()"></button>
+						<button class="canon-btn btn-cyan" title="Print Color" onclick="triggerTestGift()"></button>
+						<button class="canon-btn btn-red" title="Stop / Cancel" onclick="cancelCurrentPrint()"></button>
+					</div>
+				</div>
+
+				<!-- Front Paper Output Bay Slot on Printer Chassis -->
+				<div class="printer-eject-bay" id="printerEjectBay">
+					<div class="eject-slot-slit"></div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Prominent Front Printed Slip Card -->
+		<div class="front-slip-stage" id="frontSlipStage">
+			<div class="printed-slip-card" id="slipCard" style="display: none;">
+				<div class="slip-avatar-frame">
+					<img src="../img/image.png" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=window.DEFAULT_AVATAR_SVG;}" class="slip-avatar" id="slipAvatar" alt="avatar">
+					<div class="slip-avatar-badge" id="slipAvatarBadge">💬</div>
+				</div>
+				<div class="slip-info">
+					<div class="slip-header-row">
+						<span class="slip-title" id="slipTitle">💬 KOMENTAR</span>
+						<span class="slip-badge-pill" id="slipPill">CHAT</span>
+					</div>
+					<div class="slip-name" id="slipName">Kao Kitsada</div>
+					<div class="slip-tag" id="slipTag">Halo bang live nya seru!</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Tebak Kata (Word Guessing Game Banner on Desk) -->
+		<div class="guess-board-wrap">
+			<div class="guess-board-card">
+				<div class="guess-clue-box">
+					<span class="guess-badge-label" id="guessClueCat">PETUNJUK: TEBAK KATA</span>
+					<div class="guess-word-display" id="textGuess">***</div>
+				</div>
+				<div class="guess-call-to-action">
+					<span class="cta-main">💬 TEBAK DI KOMENTAR</span>
+					<span class="cta-sub">🙋 JIKA BENAR PHOTOMU DI PRINT!</span>
+				</div>
+			</div>
+		</div>
+
+	</div>
+
+	<!-- In-Game Toast Popup for instant visual feedback -->
+	<div id="gameToast" class="game-toast-popup"></div>
+
+	<!-- Streamer Settings & Simulator Drawer -->
+	<div id="panelPengaturanGame">
+		<div class="settings-header">
+			<span class="settings-title">⚙️ PENGATURAN PRINTER CANON & KAMERA</span>
+			<div style="display: flex; gap: 8px; align-items: center;">
+				<button type="button" onclick="toggleSettingsPanel(false)" style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #f87171; border-radius: 6px; padding: 3px 8px; font-weight: bold; cursor: pointer; font-size: 11px;">✕ Tutup</button>
+			</div>
+		</div>
+
+		<!-- Tablet Mode Toggle Button -->
+		<div class="setting-sec-title">🖥️ Ukuran Tampilan (Responsive Tablet/PC):</div>
+		<div style="margin-bottom: 10px;">
+			<button class="btn-test" id="btnTabletModeToggle" style="width: 100%; background: linear-gradient(135deg, #8b5cf6, #6d28d9); border-color: #a78bfa; font-weight: bold; padding: 9px;" onclick="toggleTabletMode()">
+				🖥️ Ubah ke Mode Tablet (Layar Lebar)
+			</button>
+		</div>
+
+		<!-- Background Image Customizer -->
+		<div class="setting-sec-title">🖼️ Ganti Background & Avatar:</div>
+		<div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; background: #0f172a; padding: 10px; border-radius: 8px;">
+			<label style="font-size: 11px; color: #94a3b8;">Upload Gambar Background:</label>
+			<input type="file" id="bgImageInput" accept="image/*" style="font-size: 11px; color: #fff;" onchange="handleBgImageUpload(event)">
+			<label style="font-size: 11px; color: #94a3b8; margin-top: 5px;">Upload Avatar Host:</label>
+			<input type="file" id="avatarImageInput" accept="image/*" style="font-size: 11px; color: #fff;" onchange="handleHostAvatarUpload(event)">
+			<div style="display: flex; gap: 6px; margin-top: 4px;">
+				<button class="btn-test" style="flex: 1; background: #334155;" onclick="resetCustomBackground()">🔄 Reset Background</button>
+				<button class="btn-test" style="flex: 1; background: #334155;" onclick="resetHostAvatar()">🔄 Reset Avatar</button>
+			</div>
+		</div>
+
+		<!-- Live Stream Connect -->
+		<div class="setting-sec-title">📡 Sambungan TikTok Live:</div>
+		<div style="display: flex; gap: 6px; margin-bottom: 10px;">
+			<input id="targetUsername" type="text" placeholder="Username TikTok Live" style="flex: 1; padding: 8px; border: 1px solid #334155; border-radius: 6px; background: #0f172a; color: #fff; font-size: 12px;"/>
+			<button id="targetConnect" style="padding: 8px 14px; background: #ff007f; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer;">Connect</button>
+		</div>
+
+		<!-- Camera Controls -->
+		<div class="setting-sec-title">🎥 Fitur On Camera (Host):</div>
+		<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px;">
+			<button class="btn-test" id="btnToggleCamDrawer" onclick="toggleCamera()">🎥 On/Off Kamera</button>
+			<button class="btn-test" onclick="switchCamera()">🔄 Balik Kamera</button>
+			<button class="btn-test" onclick="toggleCameraShape()">🔘 Bentuk Bulat/Kotak</button>
+			<button class="btn-test" onclick="resetCameraPosition()">📍 Reset Posisi</button>
+		</div>
+		<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; background: #0f172a; padding: 6px 10px; border-radius: 6px;">
+			<span style="font-size: 11px; color: #94a3b8;">Ukuran:</span>
+			<input type="range" id="camSizeSlider" min="70" max="170" value="105" style="flex:1;" oninput="updateCamSize(this.value)">
+		</div>
+
+		<!-- Demo Mode Toggle -->
+		<div class="setting-sec-title">🎮 Simulasi Otomatis (Demo Mode):</div>
+		<button class="btn-test purple" id="btnDrawerDemo" style="width: 100%; margin-bottom: 10px; font-size: 12px; padding: 10px;" onclick="toggleLocalDemo()">
+			🎮 Mulai Demo Mode (Cetak Hadiah & Interaksi Otomatis)
+		</button>
+		
+		<!-- Quick Simulators for Live Testing -->
+		<div class="setting-sec-title">🚀 Uji Coba Simulasi Cetak:</div>
+		<div class="test-buttons-grid">
+			<button class="btn-test pink" onclick="triggerTestGift()">🎁 Test Gift A4 (Pajang Dinding)</button>
+			<button class="btn-test green" onclick="triggerTestWinner()">🏆 Test Pemenang Tebak Kata</button>
+			<button class="btn-test" onclick="triggerTestComment()">💬 Test Cetak Komentar</button>
+			<button class="btn-test" onclick="triggerTestLike()">❤️ Test Cetak Like</button>
+			<button class="btn-test" onclick="triggerTestFollow()">➕ Test Cetak Follow</button>
+			<button class="btn-test" onclick="triggerTestShare()">↗️ Test Cetak Share</button>
+		</div>
+		<button class="btn-test" style="width: 100%; margin-bottom: 12px; border-color: #ef4444; color: #f87171;" onclick="clearPhotoWall()">
+			🧹 Bersihkan Semua Foto di Dinding
+		</button>
+
+		<!-- Wall Mounting Settings -->
+		<div class="setting-sec-title">🖼️ Pengaturan Foto Pajang Dinding (Photo Wall):</div>
+		<div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid #1e293b;">
+			<div style="font-size: 10px; color: #fbbf24; font-weight: 800; margin-bottom: 6px;">📌 Pilih & Atur Durasi Pajang (Menit):</div>
+			<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+				<div style="display: flex; flex-direction: column; gap: 2px;">
+					<label style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #cbd5e1; font-weight: 700;">
+						<input id="wallGift" type="checkbox" checked onchange="savePrinterSettings()"/> 🎁 Gift (Tiers - Menit)
+					</label>
+					<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px;">
+						<input id="giftDuration1" type="number" min="0.5" max="60" step="0.5" value="2" placeholder="x1" onchange="savePrinterSettings()" style="padding: 2px; border-radius: 4px; border: 1px solid #3b82f6; background: #1e293b; color: #facc15; font-size: 10px; text-align: center;"/>
+						<input id="giftDuration2" type="number" min="0.5" max="60" step="0.5" value="4" placeholder="x2" onchange="savePrinterSettings()" style="padding: 2px; border-radius: 4px; border: 1px solid #3b82f6; background: #1e293b; color: #facc15; font-size: 10px; text-align: center;"/>
+						<input id="giftDuration5" type="number" min="0.5" max="60" step="0.5" value="10" placeholder="x5" onchange="savePrinterSettings()" style="padding: 2px; border-radius: 4px; border: 1px solid #3b82f6; background: #1e293b; color: #facc15; font-size: 10px; text-align: center;"/>
+					</div>
+				</div>
+				<div style="display: flex; flex-direction: column; gap: 2px;">
+					<label style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #cbd5e1; font-weight: 700;">
+						<input id="wallComment" type="checkbox" onchange="savePrinterSettings()"/> 💬 Komentar (Detik)
+					</label>
+					<input id="wallDurationComment" type="number" min="1" max="300" step="1" value="30" onchange="savePrinterSettings()" style="padding: 4px; border-radius: 4px; border: 1px solid #3b82f6; background: #1e293b; color: #facc15; font-size: 11px; text-align: center;"/>
+				</div>
+				<div style="display: flex; flex-direction: column; gap: 2px;">
+					<label style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #cbd5e1; font-weight: 700;">
+						<input id="wallLike" type="checkbox" onchange="savePrinterSettings()"/> ❤️ Like (Detik)
+					</label>
+					<input id="wallDurationLike" type="number" min="1" max="300" step="1" value="30" onchange="savePrinterSettings()" style="padding: 4px; border-radius: 4px; border: 1px solid #3b82f6; background: #1e293b; color: #facc15; font-size: 11px; text-align: center;"/>
+				</div>
+				<div style="display: flex; flex-direction: column; gap: 2px;">
+					<label style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #cbd5e1; font-weight: 700;">
+						<input id="wallShare" type="checkbox" onchange="savePrinterSettings()"/> ↗️ Share (Detik)
+					</label>
+					<input id="wallDurationShare" type="number" min="1" max="300" step="1" value="30" onchange="savePrinterSettings()" style="padding: 4px; border-radius: 4px; border: 1px solid #3b82f6; background: #1e293b; color: #facc15; font-size: 11px; text-align: center;"/>
+				</div>
+				<div style="display: flex; flex-direction: column; gap: 2px;">
+					<label style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #cbd5e1; font-weight: 700;">
+						<input id="wallFollow" type="checkbox" onchange="savePrinterSettings()"/> ➕ Follow (Detik)
+					</label>
+					<input id="wallDurationFollow" type="number" min="1" max="300" step="1" value="30" onchange="savePrinterSettings()" style="padding: 4px; border-radius: 4px; border: 1px solid #3b82f6; background: #1e293b; color: #facc15; font-size: 11px; text-align: center;"/>
+				</div>
+				<div style="display: flex; flex-direction: column; gap: 2px;">
+					<label style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #cbd5e1; font-weight: 700;">
+						<input id="wallJoin" type="checkbox" onchange="savePrinterSettings()"/> 👋 User Join (Detik)
+					</label>
+					<input id="wallDurationJoin" type="number" min="1" max="300" step="1" value="30" onchange="savePrinterSettings()" style="padding: 4px; border-radius: 4px; border: 1px solid #3b82f6; background: #1e293b; color: #facc15; font-size: 11px; text-align: center;"/>
+				</div>
+			</div>
+			
+			<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 8px; margin-top: 4px;">
+				<label style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #cbd5e1; font-weight: 700;">
+					<input id="filterGiftEnable" type="checkbox" checked onchange="savePrinterSettings()"/> Filter Min Gift
+				</label>
+				<div style="display: flex; align-items: center; gap: 4px;">
+					<span style="font-size: 10px; color: #94a3b8;">Min x</span>
+					<input id="minGiftInput" type="number" min="1" value="1" onchange="savePrinterSettings()" style="width: 50px; padding: 4px 6px; border-radius: 4px; border: 1px solid #3b82f6; background: #1e293b; color: #38bdf8; font-size: 11px; font-weight: 800; text-align: center;"/>
+				</div>
+			</div>
+		</div>
+
+		<!-- Slip Tray Print Checkboxes -->
+		<div class="setting-sec-title">🖨️ Pengaturan Cetak Struk / Slip Depan:</div>
+		<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; background: #0f172a; padding: 10px; border-radius: 8px;">
+			<label style="display: flex; align-items: center; gap: 6px;"><input id="confComment" type="checkbox" checked onchange="savePrinterSettings()"/> Slip Komentar</label>
+			<label style="display: flex; align-items: center; gap: 6px;"><input id="confLike" type="checkbox" checked onchange="savePrinterSettings()"/> Slip Like</label>
+			<label style="display: flex; align-items: center; gap: 6px;"><input id="confShare" type="checkbox" checked onchange="savePrinterSettings()"/> Slip Share</label>
+			<label style="display: flex; align-items: center; gap: 6px;"><input id="confFollow" type="checkbox" checked onchange="savePrinterSettings()"/> Slip Follow</label>
+			<label style="display: flex; align-items: center; gap: 6px;"><input id="confJoin" type="checkbox" onchange="savePrinterSettings()"/> Slip User Join</label>
+		</div>
+
+		<button id="btnSaveCanonSettings" type="button" class="btn-action-primary" style="background: linear-gradient(135deg, #059669, #10b981); margin-bottom: 8px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);" onclick="manualSavePrinterSettings()">
+			💾 SIMPAN PENGATURAN
+		</button>
+
+		<button id="btnPrepare" class="btn-action-primary" onclick="startWordGame()">
+			▶️ MULAI / RESTART TEBAK KATA
+		</button>
+	</div>
+
+	<!-- Audio SFX Elements -->
+	<div style="display:none;">
+		<audio id="sfx1" src="assets/sounds/printer_comment.mp3" preload="auto"></audio>
+		<audio id="sfx2" src="assets/sounds/printer_gift.mp3" preload="auto"></audio>
+		<audio id="sfx3" src="assets/sounds/printer_winner.mp3" preload="auto"></audio>
+		<audio id="sfx4" src="assets/sounds/yey.mp3" preload="auto"></audio>
+		<audio id="ttsAudio" preload="auto"></audio>
+	</div>
+
+	<script src="../js/games/printercanon.js?v=1798780458972"></script>
+	<script src="../js/scroll_safe_stepper.js"></script>
+</body>
+</html>
