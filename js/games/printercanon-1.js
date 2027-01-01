@@ -1,0 +1,2 @@
+window.DEFAULT_AVATAR_URL = "../img/image.png";
+		window.DEFAULT_AVATAR_SVG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff007f"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><circle cx="50" cy="38" r="18" fill="#ffffff" opacity="0.9"/><path d="M20 88 C20 66, 80 66, 80 88 Z" fill="#ffffff" opacity="0.9"/></svg>');
